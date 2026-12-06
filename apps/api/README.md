@@ -236,6 +236,9 @@ curl -X POST "$API/agent/events" \
 | `tool`, `target` | For `tool_call`. Cut to 64 and 120 characters here, whatever the hook sent. |
 | `phase` | For `session`: `start` or `end` |
 
+The Claude Code hook that sends these is
+[`packages/agent-hook`](../../packages/agent-hook/README.md).
+
 **The token is an identity, not a permission.** On every event the service asks GitHub,
 as the App, for that user's permission on that repository, and accepts the event only
 for `admin` or `write` — cached for `ACCESS_TTL_MS` and dropped on the same deliveries
