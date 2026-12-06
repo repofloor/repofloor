@@ -4,7 +4,7 @@
  *   node scripts/fake-services.mjs      # api on :8787, socket on :8788
  *
  * Why it exists: Full mode's real services need Postgres, a GitHub App and a public
- * tunnel, and none of that is needed to lay out a page. This answers the four routes
+ * tunnel, and none of that is needed to lay out a page. This answers the routes
  * `apps/web` calls and speaks the frames `apps/realtime` speaks, with a seeded office
  * and a trickle of events — so the office page, the strip, the activity log and the
  * live indicator can all be seen working.
@@ -117,10 +117,56 @@ const api = createServer((req, res) => {
       partial: process.env.PARTIAL === "1",
     });
   }
+  if (path.startsWith("/agent/")) return agentRoutes(req, res, path);
   if (path === `/office/${OFFICE_ID}`) return json(res, 200, state);
   if (path.startsWith("/office/")) return json(res, 404, { error: "unknown_office" });
   return json(res, 404, { error: "not_found" });
 });
+
+/**
+ * `/agent/tokens`, with the answers the real api gives (apps/api/src/agent.ts).
+ * `lite-demo` stands in for a repository the viewer can read but not write, so the
+ * refusal can be seen; AGENTS=off answers 501, as a server without an App identity does.
+ */
+const tokens = [];
+function agentRoutes(req, res, path) {
+  if (process.env.AGENTS === "off") return json(res, 501, { error: "agent_tokens_not_configured" });
+  if (!signedIn) return json(res, 401, { error: "unauthenticated", signIn: "/auth/github" });
+  const summary = ({ token, ...rest }) => rest;
+
+  if (path === "/agent/tokens" && req.method === "GET") return json(res, 200, { tokens: tokens.map(summary) });
+  if (path === "/agent/tokens" && req.method === "POST") {
+    let raw = "";
+    req.on("data", (chunk) => (raw += chunk));
+    req.on("end", () => {
+      const body = JSON.parse(raw || "{}");
+      if (body.office === `${OWNER}/lite-demo`) return json(res, 404, { error: "unknown_office", officeId: body.office });
+      if (tokens.length >= 20) return json(res, 409, { error: "too_many_tokens", limit: 20 });
+      const provider = body.provider ?? "other";
+      const record = {
+        id: `fake-token-${tokens.length + 1}`,
+        officeId: body.office,
+        name: body.name ?? provider,
+        provider,
+        createdAt: at(),
+        expiresAt: new Date(Date.now() + 90 * 864e5).toISOString(),
+        token: `rfa_FAKE-not-a-real-token-${Math.random().toString(36).slice(2)}`,
+      };
+      tokens.push(record);
+      json(res, 201, record);
+    });
+    return;
+  }
+  const one = path.match(/^\/agent\/tokens\/([^/]+)$/);
+  if (one && req.method === "DELETE") {
+    const index = tokens.findIndex((t) => t.id === decodeURIComponent(one[1]));
+    if (index < 0) return json(res, 404, { error: "unknown_token" });
+    tokens.splice(index, 1);
+    res.writeHead(204, { "cache-control": "no-store" });
+    return res.end();
+  }
+  return json(res, 404, { error: "not_found" });
+}
 
 api.listen(API_PORT, () => console.log(`fake api      http://localhost:${API_PORT}`));
 

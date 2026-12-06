@@ -23,7 +23,7 @@ import { ago, clockText, el } from "../dom.js";
 import { describeEvent, stripRows, summarize, type LogLine, type StripRow } from "../describe.js";
 import { OfficeLive, type LiveStatus } from "../live.js";
 import { createReplay, type ReplayControl } from "../replay.js";
-import { routePath } from "../route.js";
+import { agentsPagePath, routePath } from "../route.js";
 import type { View, ViewContext } from "./buildings.js";
 import { failure, onRetry, skeleton } from "./states.js";
 
@@ -271,6 +271,8 @@ function buildFrame(officeId: string, owner: string, repo: string): Frame {
           { class: "bar__item bar__item--dim", href: `https://github.com/${officeId}`, target: "_blank", rel: "noopener" },
           "open on GitHub ↗",
         ),
+        // The agents page asks for sign-in itself, so the link is there for everyone.
+        el("a", { class: "bar__item bar__item--dim", href: agentsPagePath(officeId) }, "connect your agent"),
       ),
     ),
     body,

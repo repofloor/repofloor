@@ -5,6 +5,8 @@
  *   /:owner               one building: its offices
  *   /:owner/:repo         one office: the floor
  *   /installed            where GitHub lands an owner after installing the App
+ *   /settings/agents      the viewer's agent tokens (`settings` is not a name GitHub
+ *                         lets anyone register, so this cannot shadow an office)
  *
  * `/:owner/:repo` is deliberately *not* `/office/:owner/:repo`: that path belongs to
  * `apps/api` and to the socket, and the two live on the same origin as this page.
@@ -18,6 +20,7 @@
 export type Route =
   | { kind: "home" }
   | { kind: "installed" }
+  | { kind: "agents" }
   | { kind: "building"; owner: string }
   | { kind: "office"; owner: string; repo: string }
   | { kind: "unknown"; path: string };
@@ -31,12 +34,13 @@ const REPO = /^[A-Za-z0-9._-]+$/;
  * that matters — a GitHub owner could legitimately be called that, and `/assets/x.js`
  * would otherwise parse as an office.
  */
-const RESERVED = new Set(["assets", "auth", "office", "offices", "healthz", "webhook"]);
+const RESERVED = new Set(["assets", "auth", "agent", "office", "offices", "healthz", "webhook", "settings"]);
 
 export function parseRoute(pathname: string): Route {
   const trimmed = pathname.replace(/\/+$/, "");
   if (trimmed === "" || trimmed === "/") return { kind: "home" };
   if (trimmed === "/installed") return { kind: "installed" };
+  if (trimmed === "/settings/agents") return { kind: "agents" };
 
   const segments = trimmed.slice(1).split("/");
   let decoded: string[];
@@ -65,6 +69,8 @@ export function routePath(route: Route): string {
       return "/";
     case "installed":
       return "/installed";
+    case "agents":
+      return "/settings/agents";
     case "building":
       return `/${encodeURIComponent(route.owner)}`;
     case "office":
@@ -72,6 +78,12 @@ export function routePath(route: Route): string {
     case "unknown":
       return route.path;
   }
+}
+
+/** The agents page with one office already chosen, for the link on an office page. */
+export function agentsPagePath(officeId?: string): string {
+  const base = routePath({ kind: "agents" });
+  return officeId ? `${base}?office=${encodeURIComponent(officeId)}` : base;
 }
 
 /** `"owner/repo"` → the office page path, for a summary row straight out of the api. */

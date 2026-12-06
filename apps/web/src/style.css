@@ -734,3 +734,190 @@ main:focus {
 .replay__speeds { font-size: 11px; color: var(--dim, #9aa3b5); }
 .replay__note { margin: 2px 0 0; font-size: 11px; color: var(--dim, #9aa3b5); }
 @media (max-width: 640px) { .replay__panel { min-width: 0; } }
+
+/* ── Agents: the form, the token shown once, the list ───────────────────── */
+
+.form {
+  display: grid;
+  gap: var(--s4);
+  max-width: 56ch;
+}
+
+.field {
+  display: grid;
+  gap: var(--s1);
+}
+
+.field__label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.field__hint {
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: var(--t-xs);
+  line-height: 1.5;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-sunken);
+  color: var(--fg);
+  font: 400 var(--t-md) / 1.2 var(--font);
+}
+
+.input::placeholder {
+  color: var(--fg-faint);
+}
+
+.form__problem {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-left: 3px solid var(--danger);
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+
+.form__actions {
+  display: flex;
+  gap: var(--s3);
+}
+
+.button--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.minted {
+  margin: 0 0 var(--s5);
+  padding: var(--s4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  max-width: 100ch;
+}
+
+.minted:focus {
+  outline: none;
+}
+
+.minted__title {
+  margin: 0 0 var(--s2);
+  font-size: var(--t-lg);
+}
+
+.minted__step {
+  margin: var(--s5) 0 var(--s2);
+  font-size: var(--t-md);
+}
+
+.minted__warn,
+.minted__body {
+  margin: 0 0 var(--s3);
+  color: var(--fg-dim);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  max-width: 75ch;
+}
+
+.minted__warn {
+  color: var(--warn);
+}
+
+.minted__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.code {
+  padding: 2px var(--s1);
+  border-radius: 3px;
+  background: var(--bg-sunken);
+  font: 400 var(--t-sm) / 1.5 var(--font);
+  overflow-wrap: anywhere;
+}
+
+.code--token {
+  flex: 1 1 30ch;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  user-select: all;
+}
+
+.code--block {
+  display: block;
+  margin: 0 0 var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+}
+
+.tokens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100ch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tokens__row {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+}
+
+.tokens__row + .tokens__row {
+  border-top: 1px solid var(--border);
+}
+
+.tokens__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  font-size: var(--t-md);
+}
+
+.tokens__name {
+  font-weight: 600;
+}
+
+.tokens__meta,
+.tokens__empty {
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: var(--t-xs);
+}
+
+.tokens__empty {
+  font-size: var(--t-sm);
+}
+
+.tokens__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.tokens__problem {
+  color: var(--danger);
+  font-size: var(--t-xs);
+}
+
+@media (min-width: 720px) {
+  .tokens__row {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--s4);
+  }
+}

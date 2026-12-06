@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { officePagePath, parseRoute, routePath } from "../src/route.js";
+import { agentsPagePath, officePagePath, parseRoute, routePath } from "../src/route.js";
 
 test("the three levels of the hierarchy are three paths", () => {
   assert.deepEqual(parseRoute("/"), { kind: "home" });
@@ -38,7 +38,7 @@ test("assets and dotfiles are not buildings", () => {
 });
 
 test("routePath round-trips every route it parses", () => {
-  for (const path of ["/", "/installed", "/repofloor", "/repofloor/repofloor"]) {
+  for (const path of ["/", "/installed", "/settings/agents", "/repofloor", "/repofloor/repofloor"]) {
     assert.equal(routePath(parseRoute(path)), path);
   }
 });
@@ -46,4 +46,20 @@ test("routePath round-trips every route it parses", () => {
 test("an office id out of the api becomes a page path", () => {
   assert.equal(officePagePath("repofloor/repofloor"), "/repofloor/repofloor");
   assert.equal(officePagePath("nonsense"), "/");
+});
+
+test("the agents page is not an office, and nothing under the api's paths is a page", () => {
+  assert.deepEqual(parseRoute("/settings/agents"), { kind: "agents" });
+  assert.deepEqual(parseRoute("/settings/agents/"), { kind: "agents" });
+  // `settings` is reserved rather than special-cased, so its siblings are not offices either.
+  assert.equal(parseRoute("/settings").kind, "unknown");
+  assert.equal(parseRoute("/settings/other").kind, "unknown");
+  // `/agent/...` is the api's: a page there would hide a hook's request behind index.html.
+  assert.equal(parseRoute("/agent/tokens").kind, "unknown");
+  assert.equal(parseRoute("/agent").kind, "unknown");
+});
+
+test("the link from an office carries that office to the agents page", () => {
+  assert.equal(agentsPagePath(), "/settings/agents");
+  assert.equal(agentsPagePath("repofloor/dot.files"), "/settings/agents?office=repofloor%2Fdot.files");
 });
