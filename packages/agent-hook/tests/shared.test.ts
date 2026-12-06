@@ -12,6 +12,7 @@ import * as claude from "../claude-code.mjs";
 import * as codex from "../codex.mjs";
 import * as gemini from "../gemini.mjs";
 import * as cursor from "../cursor.mjs";
+import * as aider from "../aider.mjs";
 
 /** A function's source without its comments, which are allowed to differ. */
 const source = (fn: unknown): string =>
@@ -22,6 +23,8 @@ const source = (fn: unknown): string =>
 
 const COPIED = ["commandSummary", "isSafeUrl", "configDir", "eventFor"] as const;
 const BOUNDS = ["MAX_TARGET", "MAX_TOOL", "SEND_TIMEOUT_MS", "HOOK_MARKER"] as const;
+/** The launcher writes into nobody's settings file, so it has no marker to be found by. */
+const AIDER_BOUNDS = ["MAX_TARGET", "MAX_TOOL", "SEND_TIMEOUT_MS"] as const;
 
 for (const [name, hook] of [["codex", codex], ["gemini", gemini], ["cursor", cursor]] as const) {
   test(`the parts ${name}.mjs copies from claude-code.mjs have not drifted`, () => {
@@ -29,6 +32,11 @@ for (const [name, hook] of [["codex", codex], ["gemini", gemini], ["cursor", cur
     for (const bound of BOUNDS) assert.deepEqual(hook[bound], claude[bound], bound);
   });
 }
+
+test("the parts aider.mjs copies from claude-code.mjs have not drifted", () => {
+  for (const fn of COPIED) assert.equal(source(aider[fn]), source(claude[fn]), fn);
+  for (const bound of AIDER_BOUNDS) assert.deepEqual(aider[bound], claude[bound], bound);
+});
 
 test("Codex's hook entries differ from Claude Code's in one timeout and nothing else", () => {
   assert.equal(source(codex.mergeHooks).replace('event === "SessionEnd" ? 3 : 5', "5"), source(claude.mergeHooks));
@@ -40,5 +48,6 @@ test("a command means the same thing to every hook", () => {
     assert.equal(codex.commandSummary(command), claude.commandSummary(command), command);
     assert.equal(gemini.commandSummary(command), claude.commandSummary(command), command);
     assert.equal(cursor.commandSummary(command), claude.commandSummary(command), command);
+    assert.equal(aider.commandSummary(command), claude.commandSummary(command), command);
   }
 });

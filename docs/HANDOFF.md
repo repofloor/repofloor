@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI, Gemini CLI and Cursor hooks)._
+_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI, Gemini CLI and Cursor hooks and the Aider launcher)._
 
 ## Done (Phase 0)
 
@@ -320,6 +320,26 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
 - **Not run inside Cursor.** Only `cursor-agent` is installed on the machine this was written on,
   and whether that binary still loads `~/.cursor/hooks.json` is itself unconfirmed.
 
+## Done (Phase 3, seventh slice — the Aider launcher)
+
+- Aider has no hooks, so `packages/agent-hook/aider.mjs` is a launcher: `node aider.mjs run -- <args>`
+  starts Aider and follows `.aider.chat.history.md` while it runs.
+  [ADR 0005](adr/0005-aider-launcher.md) has the five options turned down.
+- `callFor` reads three lines Aider writes about itself (`Applied edit to`, `Running`, `Commit`) and
+  turns them into the common hook shape, so `eventFor` and `commandSummary` are still the copied ones.
+- **It reads a file with the conversation in it.** Nothing but those lines is parsed or sent; a test
+  runs a session with a secret in the prompt, reply, diff, command arguments and commit message and
+  greps every request. An edit counts only for an existing file inside the project, because a reply
+  can imitate Aider's lines.
+- The launcher ignores SIGINT (Ctrl-C means "stop this reply" to Aider), forwards SIGTERM/SIGHUP,
+  exits with Aider's code, and runs Aider unreported when unconfigured or when the server is away.
+- `install` touches nothing of Aider's. The cost is that the user must start Aider through the
+  launcher; the installer and the agents page say so.
+- **Not run with Aider.** It is not installed on the machine this was written on. The line formats
+  were read from Aider 0.86.2's source (`io.tool_output` writes `> text␣␣\n`), and every process
+  test uses a stand-in script. Unseen in particular: Ctrl-C with the real program on a real terminal,
+  and Windows, where signals and the `aider` launcher script (`aider.exe`/`.cmd`) differ.
+
 ## Found by running it (2D-3 follow-up)
 
 - **The Dockerfiles did not know about `packages/collect`.** CI ran `pnpm build` over the workspace and
@@ -405,9 +425,10 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
-   So are the Claude Code, Codex CLI, Gemini CLI and Cursor hooks and the agents page in `apps/web`. Next: run the whole
-   path once on a real stack, with each agent (mint in the page, install the hook, see the robot).
-   Then the remaining adapters. Each is one more file in `packages/agent-hook`, an entry in `HOOKS`
+   So are all five adapters (four hooks and the Aider launcher) and the agents page in `apps/web`.
+   **None of them has run inside its real agent.** Next, before anything new: run the whole path once
+   on a real stack, with each agent (mint in the page, install, see the robot), and fix what that
+   shows. A further adapter, if one is wanted, is one more file in `packages/agent-hook`, an entry in `HOOKS`
    and a `hook: true` in `apps/web/src/agents.ts`, a case in the api's contract test, and the
    copied functions added to `tests/shared.test.ts`.
 

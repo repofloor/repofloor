@@ -133,6 +133,15 @@ explains *why*; the doc explains *what*. Append, don't rewrite.
   to prevent exactly that artifact. Lite gets a bounded version (its collected window); "from the first commit"
   belongs to Full, because doing it in a static file would mean paging years of API on every run.
 
+- **2026-12-06 · Aider is launched, not hooked** (`docs/adr/0005-aider-launcher.md`). The other four agents run a
+  command after each tool call; Aider has no such thing, and every option that could stand in for one (the lint
+  command, the notification command, a post-commit hook) changes what Aider does or writes into the repository. So
+  the Aider adapter is a launcher that starts Aider and follows the chat history file it already writes, reading
+  three kinds of line: an edit, a command, a commit. Two costs were accepted knowingly. The user has to start Aider
+  differently, where every other agent is set up once. And the adapter reads a file that contains the conversation,
+  so the promise becomes "read and not sent" instead of "never given"; it is held by one function and a test with a
+  secret in every place a secret could be.
+
 ## Open questions (for the next conversation)
 
 - ~~Visual style: pixel-art (current) was chosen implicitly by the prototype; isometric/modern was offered and not decided.~~

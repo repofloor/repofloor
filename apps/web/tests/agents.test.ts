@@ -118,14 +118,16 @@ test("each agent with a hook gets its own script, and Codex is told about /hooks
   assert.equal(HOOKS["claude-code"]!.after, undefined);
   assert.match(installCommands("https://floor.example", "rfa_x", "gemini-cli").split("\n")[1]!, /\/packages\/agent-hook\/gemini\.mjs /);
   assert.match(installCommands("https://floor.example", "rfa_x", "cursor").split("\n")[1]!, /\/packages\/agent-hook\/cursor\.mjs /);
-  assert.equal(installCommands("https://floor.example", "rfa_x", "aider"), "", "no script, no command to paste");
+  assert.match(installCommands("https://floor.example", "rfa_x", "aider").split("\n")[1]!, /\/packages\/agent-hook\/aider\.mjs /);
+  assert.match(HOOKS["aider"]!.after ?? "", /aider\.mjs run -- /, "Aider is launched, and the page has to say how");
+  assert.equal(installCommands("https://floor.example", "rfa_x", "copilot"), "", "no script, no command to paste");
 });
 
 test("the name rule is the api's, and the providers with a hook are the ones with a script", () => {
   for (const good of ["claude-code", "a", "laptop-2", "0"]) assert.ok(AGENT_NAME.test(good), good);
   for (const bad of ["", "Claude", "-x", "has space", "agent:me:x", "a".repeat(33)]) assert.ok(!AGENT_NAME.test(bad), bad);
-  assert.deepEqual(PROVIDERS.filter((p) => p.hook).map((p) => p.id), ["claude-code", "codex", "gemini-cli", "cursor"]);
-  assert.deepEqual(Object.keys(HOOKS), ["claude-code", "codex", "gemini-cli", "cursor"]);
+  assert.deepEqual(PROVIDERS.filter((p) => p.hook).map((p) => p.id), ["claude-code", "codex", "gemini-cli", "cursor", "aider"]);
+  assert.deepEqual(Object.keys(HOOKS), ["claude-code", "codex", "gemini-cli", "cursor", "aider"]);
 });
 
 test("a date is a date", () => {
