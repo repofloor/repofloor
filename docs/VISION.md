@@ -76,6 +76,12 @@ explains *why*; the doc explains *what*. Append, don't rewrite.
   so PR events can publish too, and the page re-reads its snapshot every 15s with a conditional request.
   The Actions queue is the floor; sub-second presence stays a Full-mode feature.
 
+- **2026-12-06 · Agent tokens are identities, GitHub still decides** (`docs/adr/0004-agent-tokens.md`). A signed-in
+  user mints a token for one repository; only its SHA-256 is stored, so the database still holds no credential. On
+  every `POST /agent/events` the service asks GitHub, as the App, whether that user has write access — no permissions
+  table, and removing a collaborator stops their robot within a minute. Write, not read: otherwise anyone could seat
+  a robot in any public office. Agent events go into the history like any other, tool and truncated target included.
+
 - **2026-10-15 · Realtime = WebSocket via `ws`, fan-out over Postgres `LISTEN`/`NOTIFY`** (`docs/adr/0002-realtime-transport.md`).
   Node has no WebSocket *server*, so the choice was import one or write RFC 6455 ourselves. We import: masking,
   fragmentation, ping/pong and the close handshake are ~300 lines of protocol code on an unauthenticated edge, where a

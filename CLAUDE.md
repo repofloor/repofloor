@@ -39,7 +39,8 @@ apps/lite-action    GitHub Action. main.ts over @repofloor/collect. dist/index.j
                     workspace packages, so nothing resolves @repofloor/* on the runner).
 apps/api            GitHub App webhook receiver (Full mode). Signature check → githubToEvents → reduce → GET /office/:owner/:repo.
                     Store and publisher are interfaces with in-memory impls (ADR 0001). resync.ts rebuilds an office
-                    from REST as the App on a timer — the only thing that uses the App identity. pg is the only dep.
+                    from REST as the App on a timer. Agent tokens + POST /agent/events (ADR 0004): the token is an
+                    identity, the write check asks GitHub as the App on every event. pg is the only dep.
 apps/realtime       ws fan-out per office. OfficeHub (no socket knowledge) + socket.ts (ws) + access.ts
                     (authorizes by asking apps/api, forwarding the caller’s credentials). Presence is in-process,
                     TTL’d, never persisted, and expressed as actor.upsert / actor.leave (ADR 0002).

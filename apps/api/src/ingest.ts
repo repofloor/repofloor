@@ -6,7 +6,14 @@
  * This file only wires them to storage and publishing.
  */
 
-import { emptyOfficeState, type Building, type Office, type OfficeEvent, type OfficeState } from "@repofloor/protocol";
+import {
+  emptyOfficeState,
+  type Actor,
+  type Building,
+  type Office,
+  type OfficeEvent,
+  type OfficeState,
+} from "@repofloor/protocol";
 import { githubToEvents, reduce, type GithubWebhook } from "@repofloor/reducer";
 import { withOfficeTransaction, type OfficeStore } from "./store.js";
 import type { EventPublisher } from "./publisher.js";
@@ -113,26 +120,10 @@ async function applyDelivery(
   // snapshot never having seen it — the event is then lost for good, because the
   // re-delivery is deduped away.
   const { applied, state } = await withOfficeTransaction(deps.store, office.id, async (store) => {
-    const applied: OfficeEvent[] = [];
-    let state = (await store.load(office.id)) ?? emptyOfficeState(building, office, "full");
+    const loaded = (await store.load(office.id)) ?? emptyOfficeState(building, office, "full");
     // Repo metadata (description, default branch, visibility) can change between
     // deliveries; the newest payload wins.
-    state = { ...state, building, office };
-
-    for (const event of events) {
-      if (!(await store.markDelivered(event.id))) continue;
-      state = reduce(state, event);
-      applied.push(event);
-    }
-
-    if (applied.length > 0) {
-      await store.save(office.id, state);
-      // The history and the snapshot it produced land together or not at all — they
-      // are the same fact written twice, and a snapshot its own events cannot
-      // reproduce would make every replay disagree with the live view (ADR 0003).
-      await store.appendEvents(office.id, applied);
-    }
-    return { applied, state };
+    return commitEvents(store, office.id, { ...loaded, building, office }, events);
   });
 
   if (applied.length === 0) return { officeId: office.id, events, applied, state };
@@ -141,4 +132,77 @@ async function applyDelivery(
   // that has not landed yet must not be announced.
   await deps.publisher.publish({ officeId: office.id, events: applied, state });
   return { officeId: office.id, events, applied, state };
+}
+
+/**
+ * Apply the events nobody has applied yet and write the result. Runs inside the
+ * office's transaction; shared by every way an event can arrive, so a webhook and an
+ * agent event cannot come to differ in what "applied" means.
+ */
+async function commitEvents(
+  store: OfficeStore,
+  officeId: string,
+  from: OfficeState,
+  events: OfficeEvent[],
+): Promise<{ applied: OfficeEvent[]; state: OfficeState }> {
+  const applied: OfficeEvent[] = [];
+  let state = from;
+
+  for (const event of events) {
+    if (!(await store.markDelivered(event.id))) continue;
+    state = reduce(state, event);
+    applied.push(event);
+  }
+
+  if (applied.length > 0) {
+    await store.save(officeId, state);
+    // The history and the snapshot it produced land together or not at all — they
+    // are the same fact written twice, and a snapshot its own events cannot
+    // reproduce would make every replay disagree with the live view (ADR 0003).
+    await store.appendEvents(officeId, applied);
+  }
+  return { applied, state };
+}
+
+export interface AgentIngest {
+  officeId: string;
+  /** The robot these events belong to, with its provider and owner. */
+  actor: Actor;
+  events: OfficeEvent[];
+}
+
+/**
+ * Events from a coding agent (ADR 0004), through the same reduce → save → append →
+ * publish path as a delivery. Returns undefined when the office is unknown: an agent
+ * event never creates an office, only a signed GitHub delivery does.
+ */
+export async function ingestAgentEvents(input: AgentIngest, deps: IngestDeps): Promise<IngestResult | undefined> {
+  const { officeId, actor } = input;
+  const first = input.events[0];
+  if (!first) return { officeId, events: [], applied: [] };
+
+  const queue = deps.queue ?? queueFor(deps.store);
+  return queue.run(officeId, async () => {
+    const result = await withOfficeTransaction(deps.store, officeId, async (store) => {
+      const loaded = await store.load(officeId);
+      if (!loaded) return undefined;
+
+      // The reducer seats an unknown `agent:` id as a robot, but only an upsert says
+      // whose it is and which provider. Sent when that is missing or has changed, with
+      // an id derived from the event, so a retried request dedups it too.
+      const known = loaded.actors.find((a) => a.actor.id === actor.id)?.actor;
+      const introduced =
+        known?.agent?.provider === actor.agent?.provider && known?.agent?.ownerId === actor.agent?.ownerId;
+      const events: OfficeEvent[] = introduced
+        ? input.events
+        : [{ id: `${first.id}:actor`, at: first.at, officeId, type: "actor.upsert", actor }, ...input.events];
+
+      return { events, ...(await commitEvents(store, officeId, loaded, events)) };
+    });
+
+    if (!result) return undefined;
+    const { events, applied, state } = result;
+    if (applied.length > 0) await deps.publisher.publish({ officeId, events: applied, state });
+    return { officeId, events, applied, state };
+  });
 }
