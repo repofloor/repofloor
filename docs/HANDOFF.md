@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-12-06 (Phase 3 started: agent tokens and `POST /agent/events` in `apps/api`)._
+_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, then the Claude Code hook in `packages/agent-hook`)._
 
 ## Done (Phase 0)
 
@@ -213,8 +213,28 @@ _Last updated: 2026-12-06 (Phase 3 started: agent tokens and `POST /agent/events
 - **Not yet run against the real github.com.** The permission endpoint is documented as needing only
   Metadata (read), which the App has, but an installation token has never actually been used on it.
   Owed before anyone relies on this: mint a token on the running stack and send one event.
-- **Nothing sends events yet.** The Claude Code hook script is the next slice, then `apps/web` needs a
-  place to mint and revoke tokens — today that is a `curl` with the session cookie.
+
+## Done (Phase 3, second slice — the Claude Code hook)
+
+- `packages/agent-hook/claude-code.mjs`: one dependency-free file that is both the hook and its own
+  installer (`install`, `uninstall`). Plain `.mjs` with JSDoc types and `checkJs`, so it can be fetched
+  and run without a build and is still typechecked.
+- **What leaves the machine is decided in one function, `targetFor`**: a path relative to the project,
+  a command's name (never its arguments), a host. An unknown tool sends no target. The package README
+  has the table.
+- The token lives in `~/.config/repofloor/agent.json` (mode 0600), keyed by the repository's path, and
+  never in the repository. The hooks go into `.claude/settings.local.json`.
+- `apps/api/tests/agent-hook-contract.test.ts` runs the hook's output through `parseAgentEvent`. The
+  two packages meet only over HTTP; this test is the only thing that keeps them agreeing.
+- **Found by running it:** the installed copy did nothing at all on macOS. The script decided whether
+  it was the entry point by comparing paths, Node resolves symlinks for the module it starts, and
+  `/var` is a symlink — so under a temp directory the comparison failed and the hook exited quietly.
+  Compared as real paths now, and the test runs the command from the settings file through the shell,
+  which is what would have caught it.
+- **Not yet run inside a real Claude Code session.** The hook input and the settings shape are written
+  to the documented format and exercised as a child process, but no actual session has fired it.
+- `apps/web` still has no place to mint and revoke tokens — today that is a `curl` with the session
+  cookie. That is the next slice.
 
 ## Found by running it (2D-3 follow-up)
 
@@ -301,8 +321,8 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
-   Next, in order: the Claude Code hook script (`PostToolUse`, `Stop`), a token page in `apps/web`,
-   then the other adapters.
+   So is the Claude Code hook. Next, in order: a token page in `apps/web`, then the other adapters
+   (each is one more file in `packages/agent-hook`).
 
 ## Decisions already made
 
