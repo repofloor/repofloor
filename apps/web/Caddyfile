@@ -49,6 +49,12 @@
 	handle /auth/* {
 		reverse_proxy api:8787
 	}
+	# Agent tokens for this page, and POST /agent/events for the hooks on people's
+	# machines. Without this the hook's request would fall through to index.html and be
+	# answered 200, which a hook that ignores failures would never notice.
+	handle /agent/* {
+		reverse_proxy api:8787
+	}
 	handle /offices {
 		reverse_proxy api:8787
 	}

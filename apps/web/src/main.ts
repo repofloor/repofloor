@@ -13,7 +13,8 @@ import { API_BASE } from "./config.js";
 import { el } from "./dom.js";
 import { signInPath } from "./endpoints.js";
 import { createRouter } from "./router.js";
-import type { Route } from "./route.js";
+import { routePath, type Route } from "./route.js";
+import { renderAgents } from "./views/agents.js";
 import { renderBuilding } from "./views/building.js";
 import { renderBuildings, type View, type ViewContext } from "./views/buildings.js";
 import { renderInstalled } from "./views/installed.js";
@@ -46,6 +47,10 @@ function show(route: Route): void {
     case "office":
       current = renderOffice(ctx, route.owner, route.repo);
       document.title = `${route.owner}/${route.repo} · Repofloor`;
+      break;
+    case "agents":
+      current = renderAgents(ctx);
+      document.title = "Agents · Repofloor";
       break;
     case "installed":
       current = renderInstalled(ctx);
@@ -80,6 +85,7 @@ function renderAccount(): void {
         viewer.avatarUrl ? el("img", { class: "account__avatar", src: viewer.avatarUrl, alt: "", width: 20, height: 20 }) : null,
         el("span", { class: "account__login", text: viewer.login }),
       ),
+      el("a", { class: "button button--quiet", href: routePath({ kind: "agents" }) }, "Agents"),
       signOut,
     );
     return;

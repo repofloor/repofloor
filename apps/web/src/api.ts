@@ -81,6 +81,28 @@ export interface OfficeHistory {
   truncated: boolean;
 }
 
+/** One row of `GET /agent/tokens`. Never the token: that is shown once, at minting. */
+export interface AgentTokenSummary {
+  id: string;
+  officeId: string;
+  name: string;
+  provider: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+/** The answer to minting: the summary, and the token for the only time it exists here. */
+export interface MintedAgentToken extends AgentTokenSummary {
+  token: string;
+}
+
+export interface AgentTokenRequest {
+  office: string;
+  provider: string;
+  /** Left out, the api names the agent after its provider. */
+  name?: string;
+}
+
 export interface ApiClientOptions {
   /** Empty means this page's own origin, which is the deployment we document. */
   base?: string;
@@ -131,6 +153,36 @@ export class ApiClient {
       throw new ApiError("bad_response", 200, err instanceof Error ? err.message : undefined);
     }
     return state;
+  }
+
+  /**
+   * The viewer's agent tokens (ADR 0004). `501` means the server has no App identity
+   * and cannot accept agents at all; the caller reads that off `error.status`.
+   */
+  async agentTokens(): Promise<AgentTokenSummary[]> {
+    const body = await this.#get<{ tokens?: unknown }>("/agent/tokens");
+    if (!Array.isArray(body.tokens)) throw new ApiError("bad_response");
+    return body.tokens as AgentTokenSummary[];
+  }
+
+  async mintAgentToken(request: AgentTokenRequest): Promise<MintedAgentToken> {
+    const response = await this.#request("/agent/tokens", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    let minted: MintedAgentToken;
+    try {
+      minted = (await response.json()) as MintedAgentToken;
+    } catch {
+      throw new ApiError("bad_response", response.status);
+    }
+    if (typeof minted.token !== "string" || typeof minted.id !== "string") throw new ApiError("bad_response", response.status);
+    return minted;
+  }
+
+  async revokeAgentToken(id: string): Promise<void> {
+    await this.#request(`/agent/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
   async logout(): Promise<void> {

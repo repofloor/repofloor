@@ -23,6 +23,7 @@ export default defineConfig({
     port: 5174,
     proxy: {
       "/auth": API,
+      "/agent": API,
       "/offices": API,
       "/office": API,
     },

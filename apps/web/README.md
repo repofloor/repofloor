@@ -21,7 +21,7 @@ stay thin — the contract is `@repofloor/protocol`, the behaviour is in the pac
 pnpm --filter @repofloor/web dev          # http://localhost:5174
 ```
 
-The dev server proxies `/auth`, `/offices` and `/office` to `http://localhost:8787`
+The dev server proxies `/auth`, `/offices`, `/office` and `/agent` to `http://localhost:8787`
 (override with `API_URL=…`), so run `apps/api` beside it. For working on the page alone,
 there is a fixture that answers those routes and speaks the socket, with a seeded office
 and a trickle of events:
@@ -47,12 +47,13 @@ proxy. That is not a preference:
   that path by the `Upgrade` header: a WebSocket upgrade to realtime, a plain `GET` to
   the api.
 
-Everything else — `/`, `/:owner`, `/:owner/:repo`, `/installed`, `/assets/*` — is this
+Everything else — `/`, `/:owner`, `/:owner/:repo`, `/settings/agents`, `/installed`, `/assets/*` — is this
 bundle, with the usual SPA fallback to `index.html` for unknown paths.
 
 ```
   /webhook /offices /office/** (GET)   ──▶ apps/api        :8787
   /auth/**                             ──▶ apps/api        :8787
+  /agent/**                            ──▶ apps/api        :8787
   /office/** (Upgrade: websocket)      ──▶ apps/realtime   :8788
   everything else                      ──▶ apps/web/dist   (static, index.html fallback)
 ```
@@ -78,6 +79,24 @@ cannot be proxied on a path the api also answers.
 Point the App's **Setup URL** at `/auth/install/callback?return_to=/installed` to get the
 install landing page instead of its JSON.
 
+## Agents
+
+`/settings/agents` is where a signed-in person mints a token for one repository, copies the
+hook's install command, and revokes tokens ([ADR 0004](../../docs/adr/0004-agent-tokens.md)).
+An office page links to it with that office preselected.
+
+- The page decides nothing. The offices offered are `GET /offices` (what the account can
+  read); whether a token is minted is the api asking GitHub about write access. A refusal is
+  explained after the fact, not prevented.
+- The token is in the page once, in the answer to the mint. It is never stored, logged or put
+  in a URL; leaving the page loses it, and the fix is to revoke and mint again.
+- Revoking takes two clicks on the same button and no dialog.
+- A server without an App identity answers 501, and the page says agents are not switched on
+  rather than offering a form that cannot work.
+
+`AGENTS=off` makes the fixture answer that 501; minting for `lite-demo/*` is refused there, to
+see the refusal.
+
 ## What it does not do
 
 - **It decides nothing about access.** It renders what the api answers. A `401` offers
@@ -97,6 +116,7 @@ src/
   router.ts       history routing, link interception
   route.ts        pathname → route (pure)
   api.ts          the api as this page sees it, with a small failure vocabulary
+  agents.ts       the agents page's words: install commands, refusals, dates (pure)
   live.ts         the socket: connect, hello/snapshot/events, backoff, give up on a refusal
   wire.ts         the client's view of apps/realtime's frames, validated (pure)
   describe.ts     state and events as words: the strip and the log (pure)
@@ -107,6 +127,6 @@ scripts/
   fake-services.mjs   the fixture above
 ```
 
-The pure modules are the tested ones (`pnpm --filter @repofloor/web test`, 45 tests, no
+The pure modules are the tested ones (`pnpm --filter @repofloor/web test`, 57 tests, no
 DOM): routing, url building, frame parsing, the strip and log wording, the api's failure
 mapping, and the socket's state machine against a fake socket.

@@ -246,6 +246,19 @@ if (!proxyUp) {
   );
 
   proxiedWs.close();
+
+  // A hook is pointed at the public origin. Unrouted, this POST lands on the static
+  // server instead of the api and no robot ever moves.
+  const agent = await fetch(`${PROXY}/agent/events`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  check(
+    "POST /agent/events through the proxy is answered by the api",
+    [401, 501].includes(agent.status) && (agent.headers.get("content-type") ?? "").includes("json"),
+    `got ${agent.status} ${agent.headers.get("content-type")}`,
+  );
 }
 
 const failed = results.filter((r) => !r.ok);

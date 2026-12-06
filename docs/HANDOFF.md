@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, then the Claude Code hook in `packages/agent-hook`)._
+_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, then the agents page in `apps/web`)._
 
 ## Done (Phase 0)
 
@@ -171,7 +171,7 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   The matcher is `*pgrade*`. When it is wrong the upgrade lands on `api`, which answers an ordinary
   `404`, and the page shows a floor that never moves — no error anywhere. `pnpm smoke` now has a check
   for exactly this, and it is why the smoke test earned its place twice.
-- `pnpm smoke` is 17 checks now; the last four go through the proxied origin, including that an upgrade
+- `pnpm smoke` was 17 checks at this point (18 since the agents page); the last four go through the proxied origin, including that an upgrade
   and a plain `GET` on the *same* path reach different services. They skip rather than fail when no
   proxy answers, so a services-only stack still passes.
 - `WEB_PORT` joins `POSTGRES_PORT`, `API_PORT` and `REALTIME_PORT`: 8080 is taken on a developer
@@ -233,8 +233,26 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   which is what would have caught it.
 - **Not yet run inside a real Claude Code session.** The hook input and the settings shape are written
   to the documented format and exercised as a child process, but no actual session has fired it.
-- `apps/web` still has no place to mint and revoke tokens — today that is a `curl` with the session
-  cookie. That is the next slice.
+
+## Done (Phase 3, third slice — the agents page)
+
+- `apps/web` has `/settings/agents`: mint a token for one repository, copy the hook's install command,
+  list and revoke. Linked from the header when signed in and from every office page, which preselects
+  that office. `src/agents.ts` holds the wording and is tested; `views/agents.ts` is the DOM.
+- The page mirrors nothing. It offers the offices `GET /offices` returns and lets the api's answer say
+  whether the account may write; a 403/404/409/429 is explained in the form, a 501 replaces the form.
+- The token is held in one variable until the page is left. Not in the URL, not in storage.
+- **Found by writing it:** the proxy never routed `/agent/*`. Neither the Caddyfile nor the Vite dev
+  proxy had the path, so a hook pointed at the public origin would have POSTed to the SPA fallback
+  and the first slice's "mint with curl" only worked against the api's own port. Both route it now,
+  and `pnpm smoke` has an 18th check that `/agent/events` through the proxy is answered by the api.
+- `apps/api/tests/agent-web-contract.test.ts` runs the web's `ApiClient` against the real `createApp`
+  (mint, list, revoke, the 501), the same way the hook's contract test does.
+- Checked in a browser against the fixture: the link from an office, the preselection, a bad name, a
+  refusal, a mint, a provider with no hook, the two-click revoke, 375px wide, signed out.
+- **Not checked:** against a real stack with a real App (so the write check on github.com is still
+  only the documented shape), the 501 state in a browser, and the smoke check itself, which needs the
+  compose stack up.
 
 ## Found by running it (2D-3 follow-up)
 
@@ -321,8 +339,9 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
-   So is the Claude Code hook. Next, in order: a token page in `apps/web`, then the other adapters
-   (each is one more file in `packages/agent-hook`).
+   So are the Claude Code hook and the agents page in `apps/web`. Next: run the whole path once on a
+   real stack (mint in the page, install the hook, see the robot), then the other adapters (each is
+   one more file in `packages/agent-hook` and one `hook: true` in `apps/web/src/agents.ts`).
 
 ## Decisions already made
 

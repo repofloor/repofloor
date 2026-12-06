@@ -347,7 +347,7 @@ identity you thought you had given it.
     and push something to that repository.
 
 ```bash
-WEBHOOK_SECRET=… PROXY=PUBLIC_BASE_URL pnpm smoke     # the same 17 checks, real GitHub
+WEBHOOK_SECRET=… PROXY=PUBLIC_BASE_URL pnpm smoke     # the same 18 checks, real GitHub
 curl -s PUBLIC_BASE_URL/office/<owner>/<repo> | jq '.actors[] | {id: .actor.id, status, detail}'
 ```
 
