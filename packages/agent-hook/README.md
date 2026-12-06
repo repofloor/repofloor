@@ -3,9 +3,10 @@
 Hook scripts that put your coding agent in the repository's office, as a robot at your
 desk. One file per agent, no dependencies. Today: **Claude Code**
 ([`claude-code.mjs`](claude-code.mjs)), **Codex CLI** ([`codex.mjs`](codex.mjs)),
-**Gemini CLI** ([`gemini.mjs`](gemini.mjs)) and **Cursor** ([`cursor.mjs`](cursor.mjs)).
-What follows describes the Claude Code hook; [Codex CLI](#codex-cli),
-[Gemini CLI](#gemini-cli) and [Cursor](#cursor) list what differs.
+**Gemini CLI** ([`gemini.mjs`](gemini.mjs)), **Cursor** ([`cursor.mjs`](cursor.mjs)) and
+**Aider** ([`aider.mjs`](aider.mjs)). What follows describes the Claude Code hook;
+[Codex CLI](#codex-cli), [Gemini CLI](#gemini-cli) and [Cursor](#cursor) list what
+differs. [Aider](#aider) has no hooks and works differently: read that section first.
 
 The receiving end is `POST /agent/events` in [`apps/api`](../../apps/api/README.md#agents);
 the decisions behind it are in [ADR 0004](../../docs/adr/0004-agent-tokens.md).
@@ -162,6 +163,50 @@ Written against Cursor's hooks documentation (`hooks.json`, `"version": 1`). Wha
 | `Grep` | The directory searched, if given as `path`. Never the pattern. |
 | `Task` | The subagent's type. |
 | anything else, `MCP:*` tools included | No target. |
+
+## Aider
+
+Aider has no hooks, so `aider.mjs` is a **launcher**: you start Aider through it, and it
+reports while Aider runs. [ADR 0005](../../docs/adr/0005-aider-launcher.md) has the
+options that were turned down and why. Written against Aider 0.86.2.
+
+Install as above with `aider.mjs` in the line. That stores the token (under
+`aider.projects` in `agent.json`) and keeps a copy of the script; nothing of Aider's is
+touched — no `.aider.conf.yml`, no lint or test command, no git hook. Then start Aider
+like this, with the arguments you always use:
+
+```bash
+node ~/.config/repofloor/aider.mjs run -- --model sonnet app.py
+```
+
+An alias makes that the default: `alias aider='node ~/.config/repofloor/aider.mjs run --'`.
+**An Aider started any other way is not shown.**
+
+- **What it does.** Starts Aider with your terminal untouched and exits with Aider's exit
+  code. Ctrl-C stays Aider's. If the project is not set up, or the server is away, Aider
+  runs exactly the same and nothing is sent.
+- **What it reads.** While Aider runs, the launcher follows the chat history file Aider
+  already writes (`.aider.chat.history.md`), from where it ended when Aider started.
+  **That file holds your prompts, the model's replies and the code.** The launcher looks
+  for three kinds of line that Aider writes about itself and passes over everything
+  else; `callFor` in the script is the whole of that rule. This is a weaker position than
+  the hooks', which are never handed the conversation at all, and it is the price of
+  Aider having no hooks.
+- **What leaves your machine:**
+
+| Line in the history | Sent |
+|---|---|
+| `> Applied edit to <path>` | `Edit` and the path relative to the project, if it is an existing file inside it. |
+| `> Running <command>` | `Bash` and the program, a multiplexer's subcommand, never an argument. |
+| `> Commit <hash> <message>` | `Commit`. Not the hash, not the message. |
+| anything else | Nothing. |
+
+- **When.** The session starts when the launcher does and ends when Aider exits. Lines
+  are picked up within a third of a second.
+- **If you moved the history file** with `--chat-history-file` or
+  `AIDER_CHAT_HISTORY_FILE`, the launcher follows it there. If you moved it in
+  `.aider.conf.yml` it is not found: pass the option on the command line as well.
+- **`REPOFLOOR_AIDER_BIN`** names the program to start, if `aider` is not on your `PATH`.
 
 ## It never gets in the way
 

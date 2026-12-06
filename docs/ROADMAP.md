@@ -107,7 +107,7 @@ time. Rule 6, and ADR 0003 decision 1.
 - [x] Adapter: Codex CLI (`packages/agent-hook/codex.mjs`)
 - [x] Adapter: Gemini CLI (`packages/agent-hook/gemini.mjs`)
 - [x] Adapter: Cursor (`packages/agent-hook/cursor.mjs`)
-- [ ] Adapter: Aider
+- [x] Adapter: Aider, as a launcher ([ADR 0005](adr/0005-aider-launcher.md))
 - [ ] Robot avatars per provider, tool-trail bubble, "pair programming" pose next to the owner
 
 ## Phase 4 — Rooms & chat

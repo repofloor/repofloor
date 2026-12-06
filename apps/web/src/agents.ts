@@ -14,7 +14,7 @@ export const PROVIDERS = [
   { id: "gemini-cli", label: "Gemini CLI", hook: true },
   { id: "copilot", label: "Copilot", hook: false },
   { id: "cursor", label: "Cursor", hook: true },
-  { id: "aider", label: "Aider", hook: false },
+  { id: "aider", label: "Aider", hook: true },
   { id: "other", label: "Other", hook: false },
 ] as const;
 
@@ -25,7 +25,7 @@ const HOOK_BASE = "https://raw.githubusercontent.com/repofloor/repofloor/main/pa
 
 /**
  * One entry per file in `packages/agent-hook`: the script, what running it changes on
- * the reader's machine, and anything the agent still wants from them afterwards.
+ * the reader's machine, and anything still left for them to do afterwards.
  */
 export const HOOKS: Record<string, { file: string; body: string; after?: string }> = {
   "claude-code": {
@@ -46,6 +46,11 @@ export const HOOKS: Record<string, { file: string; body: string; after?: string 
     file: "cursor.mjs",
     body: "Run this in the repository. It adds a hook to your own ~/.cursor/hooks.json, which reports from the repositories you connect and stays silent everywhere else. The token is kept in your home directory, not in the project.",
     after: "This covers the agent in the Cursor app on your machine. Cloud agents do not load hooks from your home directory, so they are not shown.",
+  },
+  aider: {
+    file: "aider.mjs",
+    body: "Run this in the repository. Aider has no hooks, so this installs a launcher instead and changes nothing in Aider's own configuration. The token is kept in your home directory, not in the project.",
+    after: "Then start Aider through the launcher, with the arguments you always use: node ~/.config/repofloor/aider.mjs run -- <aider arguments>. Started any other way, Aider is not shown.",
   },
 };
 

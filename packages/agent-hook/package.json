@@ -9,7 +9,8 @@
     "repofloor-claude-code": "./claude-code.mjs",
     "repofloor-codex": "./codex.mjs",
     "repofloor-gemini": "./gemini.mjs",
-    "repofloor-cursor": "./cursor.mjs"
+    "repofloor-cursor": "./cursor.mjs",
+    "repofloor-aider": "./aider.mjs"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

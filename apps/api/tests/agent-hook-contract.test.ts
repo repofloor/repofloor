@@ -19,6 +19,8 @@ import { eventFor as codexEventFor } from "../../../packages/agent-hook/codex.mj
 import { eventFor as geminiEventFor, fromGemini } from "../../../packages/agent-hook/gemini.mjs";
 // @ts-ignore -- as above
 import { eventFor as cursorEventFor, fromCursor } from "../../../packages/agent-hook/cursor.mjs";
+// @ts-ignore -- as above
+import { callFor, eventFor as aiderEventFor, hookFor } from "../../../packages/agent-hook/aider.mjs";
 
 const base = { session_id: "0b82f04c-8e18-45d5-884a-20ccb5916e78", cwd: "/work/repo" };
 
@@ -130,6 +132,23 @@ test("everything the Cursor hook sends is an event the API accepts as it is", ()
   for (const input of cursorInputs) {
     const body = cursorEventFor(fromCursor(input), { root: "/work/repo" });
     assert.ok(body, input.hook_event_name);
+    const parsed = parseAgentEvent(body);
+    assert.equal(parsed.ok, true, JSON.stringify(body));
+    if (parsed.ok) assert.deepEqual({ ...parsed.input }, body);
+  }
+});
+
+test("everything the Aider launcher sends is an event the API accepts as it is", () => {
+  const session = "0123456789abcdef01234567";
+  const lines = ["> Applied edit to " + "d/".repeat(300) + "f  ", "> Running pnpm test  ", "> Commit 1a2b3c4 fix: something  "];
+  const hooks = [
+    { hook_event_name: "SessionStart", session_id: session },
+    ...lines.map((line, i) => hookFor(callFor(line, "/work/repo", () => true), session, i * 1000, "/work/repo")),
+    { hook_event_name: "SessionEnd", session_id: session },
+  ];
+  for (const hook of hooks) {
+    const body = aiderEventFor(hook, { root: "/work/repo" });
+    assert.ok(body, hook.hook_event_name);
     const parsed = parseAgentEvent(body);
     assert.equal(parsed.ok, true, JSON.stringify(body));
     if (parsed.ok) assert.deepEqual({ ...parsed.input }, body);

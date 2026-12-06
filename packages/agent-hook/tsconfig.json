@@ -11,5 +11,5 @@
     "sourceMap": false,
     "allowImportingTsExtensions": true
   },
-  "include": ["claude-code.mjs", "codex.mjs", "gemini.mjs", "cursor.mjs", "tests"]
+  "include": ["claude-code.mjs", "codex.mjs", "gemini.mjs", "cursor.mjs", "aider.mjs", "tests"]
 }
