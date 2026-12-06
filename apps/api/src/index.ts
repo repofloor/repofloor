@@ -9,7 +9,14 @@ export {
   type OfficeReadDeps,
   type OfficeReadResult,
 } from "./authorize.js";
-export { ingestWebhook, officeFromPayload, type IngestDeps, type IngestResult } from "./ingest.js";
+export {
+  ingestAgentEvents,
+  ingestWebhook,
+  officeFromPayload,
+  type AgentIngest,
+  type IngestDeps,
+  type IngestResult,
+} from "./ingest.js";
 export { InMemoryOfficeStore, withOfficeTransaction, type OfficeStore } from "./store.js";
 export {
   PostgresOfficeStore,
@@ -147,3 +154,31 @@ export {
 } from "./resync.js";
 export { SIGNATURE_HEADER, signWebhook, verifyWebhookSignature } from "./signature.js";
 export { KeyedQueue } from "./serialize.js";
+export {
+  createAgentRoutes,
+  parseAgentEvent,
+  DEFAULT_AGENT_EVENTS_PER_MINUTE,
+  MAX_AGENT_BODY_BYTES,
+  MAX_TARGET_LENGTH,
+  MAX_TOOL_LENGTH,
+  type AgentInput,
+  type AgentOptions,
+} from "./agent.js";
+export {
+  GitHubAgentAccess,
+  type AgentAccess,
+  type AgentAccessDecision,
+  type GitHubAgentAccessOptions,
+} from "./agent-access.js";
+export {
+  hashAgentToken,
+  newAgentToken,
+  InMemoryAgentTokenStore,
+  PostgresAgentTokenStore,
+  AGENT_PROVIDERS,
+  AGENT_TOKEN_PREFIX,
+  DEFAULT_AGENT_TOKEN_TTL_MS,
+  MAX_AGENT_TOKENS_PER_USER,
+  type AgentTokenRecord,
+  type AgentTokenStore,
+} from "./agent-tokens.js";

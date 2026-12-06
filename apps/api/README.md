@@ -38,6 +38,16 @@ until it is — configuration, not a typo:
 | `GET /auth/install` | `302` to GitHub's install page for the App (needs `GITHUB_APP_SLUG`). |
 | `GET /auth/install/callback` | The App's **Setup URL**: takes `installation_id` and `setup_action`, records the installation. |
 
+These four exist once the App identity is configured (`GITHUB_APP_ID` and its key), and
+answer `501 agent_tokens_not_configured` until it is — see [Agents](#agents):
+
+| Route | What it does |
+|---|---|
+| `POST /agent/tokens` | Mints an agent token for one repository. Needs a session; body `{office, provider?, name?}`. `201` with the token, **the only time it is ever shown**. |
+| `GET /agent/tokens` | The caller's live tokens: `{id, officeId, name, provider, createdAt, expiresAt}`. Never a token or a hash. |
+| `DELETE /agent/tokens/:id` | Revokes one of the caller's own tokens. `204`. |
+| `POST /agent/events` | One event from a coding agent, `Authorization: Bearer rfa_…`. `202` with `{applied}`. |
+
 Deliveries are idempotent: event ids are derived from the delivery id, so GitHub
 re-sending the same webhook applies nothing the second time (`applied: 0`). With Postgres
 behind the store that holds across a restart too.
@@ -205,6 +215,44 @@ the two to match; `return_to` is restricted to paths on our own origin, so it ca
 turned into an open redirect. Sessions live in memory: a restart signs people out, and a
 second instance behind a load balancer needs sticky sessions until `SessionStore` gets a
 Postgres implementation.
+
+## Agents
+
+A coding agent on somebody's machine shows up in the office as a robot owned by its
+human ([ADR 0004](../../docs/adr/0004-agent-tokens.md)). The owner signs in, mints a
+token for one repository, and gives it to the agent's hook:
+
+```bash
+curl -X POST "$API/agent/events" \
+  -H "authorization: Bearer $REPOFLOOR_AGENT_TOKEN" -H "content-type: application/json" \
+  -d '{"type":"tool_call","session":"0b82f04c","seq":"toolu_01","tool":"Edit","target":"src/app.ts"}'
+```
+
+| Field | |
+|---|---|
+| `type` | `tool_call` or `session` |
+| `session` | The agent's session id: 1-64 characters of `A-Z a-z 0-9 _ . -` |
+| `seq` | Unique within the session: a counter or the provider's own call id. A retry with the same `seq` applies nothing. |
+| `tool`, `target` | For `tool_call`. Cut to 64 and 120 characters here, whatever the hook sent. |
+| `phase` | For `session`: `start` or `end` |
+
+**The token is an identity, not a permission.** On every event the service asks GitHub,
+as the App, for that user's permission on that repository, and accepts the event only
+for `admin` or `write` — cached for `ACCESS_TTL_MS` and dropped on the same deliveries
+that clear the read cache. Removing a collaborator stops their robot within a minute.
+There is still no permissions table (CLAUDE.md rule 6).
+
+Only the SHA-256 of a token is stored, so the database still holds no credential.
+Tokens live `AGENT_TOKEN_TTL_DAYS` (default 90), a user holds at most 20, and one token
+may send `AGENT_EVENTS_PER_MINUTE` (default 120). `event.at` is the server's clock. An
+agent event never creates an office: the repository must already have had a delivery.
+
+| Answer | Means |
+|---|---|
+| `401 invalid_token` | Unknown, revoked or expired — deliberately one answer |
+| `403 forbidden` | The owner no longer has write access to the repository |
+| `429 rate_limited` | Over the per-token limit; `Retry-After` says when |
+| `503 access_check_unavailable` | GitHub could not be asked. Failing closed |
 
 ## Installing the App
 

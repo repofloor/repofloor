@@ -101,7 +101,7 @@ time. Rule 6, and ADR 0003 decision 1.
 - [x] **H5** `GET /office/:owner/:repo/events?from=&to=` and the player over all of it
 
 ## Phase 3 — Agents
-- [ ] Agent tokens; `POST /agent/events`
+- [x] Agent tokens; `POST /agent/events` ([ADR 0004](adr/0004-agent-tokens.md))
 - [ ] Claude Code hook script (`PostToolUse`, `Stop`) — one-line install
 - [ ] Adapters: Codex CLI, Gemini CLI, Cursor, Aider
 - [ ] Robot avatars per provider, tool-trail bubble, "pair programming" pose next to the owner

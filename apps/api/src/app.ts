@@ -12,6 +12,10 @@
  *   POST /auth/logout            end the session                    │ (see sign-in.ts)
  *   GET  /auth/install           send the owner to install the App  │
  *   GET  /auth/install/callback  the App's Setup URL               ─┘
+ *   POST /agent/tokens           mint an agent token               ─┐ only with the
+ *   GET  /agent/tokens           the caller's agent tokens          │ App identity
+ *   DELETE /agent/tokens/:id     revoke one                         │ (see agent.ts,
+ *   POST /agent/events           one event from a coding agent     ─┘  ADR 0004)
  *   GET  /healthz                liveness
  */
 
@@ -19,6 +23,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { PROTOCOL_VERSION } from "@repofloor/protocol";
 import { decay, type GithubWebhook } from "@repofloor/reducer";
 import { accessInvalidations, GitHubRepoAccess, type RepoAccess } from "./access.js";
+import { createAgentRoutes, type AgentOptions } from "./agent.js";
 import {
   authorizeOfficeRead,
   listReadableOffices,
@@ -65,6 +70,11 @@ export interface AppOptions {
    */
   installations?: InstallationStore | undefined;
   /**
+   * Agent tokens and `POST /agent/events` (ADR 0004). Optional: the write check asks
+   * GitHub as the App, so without the App identity `/agent/...` answers `501`.
+   */
+  agents?: AgentOptions | undefined;
+  /**
    * Where the service talks. Silent by default so importing `createApp` in a test or
    * another process writes nothing; `server.ts` passes a real one.
    */
@@ -96,6 +106,10 @@ export function createApp(options: AppOptions): App {
 
   if (!options.webhookSecret) throw new Error("createApp: webhookSecret is required");
 
+  const agents = options.agents
+    ? createAgentRoutes({ ...options.agents, store, publisher, signIn, now })
+    : undefined;
+
   // Built once: the pieces of an office read that do not change per request.
   const readDeps: OfficeListDeps = {
     store,
@@ -117,6 +131,13 @@ export function createApp(options: AppOptions): App {
     }
 
     if (path.startsWith("/auth/")) return handleAuth(req, res, url, path);
+
+    if (path.startsWith("/agent/")) {
+      // Present as soon as the path matches, like `/auth/...`: a `501` says what is
+      // missing, where a `404` would look like a typo.
+      if (!agents) return json(res, 501, { error: "agent_tokens_not_configured" });
+      return agents.handle(req, res, path);
+    }
 
     if (path === "/offices") {
       if (req.method !== "GET") return json(res, 405, { error: "method_not_allowed" });
@@ -215,6 +236,7 @@ export function createApp(options: AppOptions): App {
     // Access changed? Drop the cached decisions now rather than waiting out the TTL.
     for (const officeId of accessInvalidations(event, payload as Record<string, unknown>)) {
       access.invalidateOffice(officeId);
+      options.agents?.access.invalidateOffice(officeId);
     }
 
     // An installation came or went. This is the signed, authoritative path — the setup

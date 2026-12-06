@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-10-15 (Phase 2A, 2B and 2C done: api hardening, `apps/realtime`, then `apps/web` — the hosted UI, live on the socket)._
+_Last updated: 2026-12-06 (Phase 3 started: agent tokens and `POST /agent/events` in `apps/api`)._
 
 ## Done (Phase 0)
 
@@ -199,6 +199,23 @@ _Last updated: 2026-10-15 (Phase 2A, 2B and 2C done: api hardening, `apps/realti
   the App identity and Postgres, and the log says which one is missing when it does not.
 - 142 tests in `apps/api`, ten of them for this.
 
+## Done (Phase 3, first slice — agent tokens and `POST /agent/events`)
+
+- [ADR 0004](adr/0004-agent-tokens.md). `apps/api` only; nothing in the protocol, the reducer or the
+  engine changed, because all three have carried agents since Phase 0.
+- `src/agent-tokens.ts` (mint, hash, in-memory and Postgres stores, migration `006_agent_tokens.sql`),
+  `src/agent-access.ts` (the write check, asked of GitHub as the App) and `src/agent.ts` (the four
+  `/agent/...` routes, validation, truncation, a per-token rate limit).
+- `ingest.ts` gained `ingestAgentEvents`, which shares `commitEvents` with the webhook path: an agent
+  event is reduced, saved, appended to the history and published exactly as a delivery is.
+- The robot's provider and owner arrive as an `actor.upsert`, sent only when the snapshot does not
+  already have them.
+- **Not yet run against the real github.com.** The permission endpoint is documented as needing only
+  Metadata (read), which the App has, but an installation token has never actually been used on it.
+  Owed before anyone relies on this: mint a token on the running stack and send one event.
+- **Nothing sends events yet.** The Claude Code hook script is the next slice, then `apps/web` needs a
+  place to mint and revoke tokens — today that is a `curl` with the session cookie.
+
 ## Found by running it (2D-3 follow-up)
 
 - **The Dockerfiles did not know about `packages/collect`.** CI ran `pnpm build` over the workspace and
@@ -283,8 +300,9 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
 4. Phase 1 polish (bubble stagger, A* walking #5, night tint #4, text alternative #15) is
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
-5. Next substantial phase is **Phase 3 — agents**, which is the first thing the protocol was
-   shaped for (`kind: "agent"`) and has had nothing built on it yet.
+5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
+   Next, in order: the Claude Code hook script (`PostToolUse`, `Stop`), a token page in `apps/web`,
+   then the other adapters.
 
 ## Decisions already made
 

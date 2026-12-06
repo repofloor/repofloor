@@ -20,6 +20,8 @@
  *                             history (default 60000). 0 turns it off. Needs the App
  *                             identity and Postgres, like the resync.
  *   BACKFILL_BUDGET           API requests one step may spend (default 12)
+ *   AGENT_TOKEN_TTL_DAYS      how long a minted agent token lives (default 90)
+ *   AGENT_EVENTS_PER_MINUTE   events one agent token may send per minute (default 120)
  *
  * Sign-in and the App identity are optional. Set them and `/auth/...` comes alive;
  * leave them unset and the service behaves exactly as before, with every caller
@@ -40,6 +42,8 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createApp } from "./app.js";
 import { GitHubRepoAccess } from "./access.js";
+import { GitHubAgentAccess } from "./agent-access.js";
+import { InMemoryAgentTokenStore, PostgresAgentTokenStore, type AgentTokenStore } from "./agent-tokens.js";
 import { GitHubAppAuth } from "./app-auth.js";
 import { createPool, migrate, type PoolOptions } from "./db.js";
 import { createLogger, errorFields, levelFromEnv } from "./log.js";
@@ -89,6 +93,7 @@ let installations: InstallationStore;
  */
 let publisher: EventPublisher = new NoopEventPublisher();
 let backfills: BackfillStore = new InMemoryBackfillStore();
+let agentTokens: AgentTokenStore = new InMemoryAgentTokenStore();
 let close: () => Promise<void> = async () => {};
 
 if (databaseUrl) {
@@ -118,6 +123,7 @@ if (databaseUrl) {
   installations = new PostgresInstallationStore(pool);
   publisher = new PostgresEventPublisher(pool, { logger: log });
   backfills = new PostgresBackfillStore(pool);
+  agentTokens = new PostgresAgentTokenStore(pool);
 
   const prune = (): void => {
     pg.pruneDeliveries()
@@ -144,16 +150,33 @@ const appAuth = buildAppAuth();
 const signIn = buildSignIn();
 
 const ttl = Number(process.env["ACCESS_TTL_MS"]);
+const accessTtl = Number.isFinite(ttl) && ttl > 0 ? { ttlMs: ttl } : {};
+const agentTtlDays = Number(process.env["AGENT_TOKEN_TTL_DAYS"]);
+const agentRate = Number(process.env["AGENT_EVENTS_PER_MINUTE"]);
 const app = createApp({
   webhookSecret: secret,
   store,
   publisher,
   installations,
   ...(signIn ? { signIn } : {}),
+  // The write check asks GitHub as the App (ADR 0004), so without the App identity
+  // there is no honest way to accept an agent event and the routes answer 501.
+  ...(appAuth
+    ? {
+        agents: {
+          tokens: agentTokens,
+          access: new GitHubAgentAccess({ appAuth, installations, ...(apiUrl ? { apiUrl } : {}), ...accessTtl }),
+          ...(Number.isFinite(agentTtlDays) && agentTtlDays > 0
+            ? { tokenTtlMs: agentTtlDays * 24 * 60 * 60 * 1000 }
+            : {}),
+          ...(Number.isFinite(agentRate) && agentRate > 0 ? { eventsPerMinute: agentRate } : {}),
+        },
+      }
+    : {}),
   logger: log,
   access: new GitHubRepoAccess({
     ...(apiUrl ? { apiUrl } : {}),
-    ...(Number.isFinite(ttl) && ttl > 0 ? { ttlMs: ttl } : {}),
+    ...accessTtl,
   }),
 });
 /**
@@ -221,6 +244,7 @@ server.listen(port, host, () => {
     signIn: signIn ? "enabled" : "disabled",
     ...(signIn ? { callbackUrl: signIn.redirectUri } : {}),
     appIdentity: appAuth ? "configured" : "absent",
+    agents: appAuth ? "enabled" : "disabled",
   });
   if (!databaseUrl) log.warn("in-memory store: snapshots are lost on restart; set DATABASE_URL for Postgres");
   if (!appAuth) log.warn("no App identity (GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY): installations go unrecorded");
