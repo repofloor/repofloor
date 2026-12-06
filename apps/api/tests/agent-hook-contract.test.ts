@@ -17,6 +17,8 @@ import { eventFor } from "../../../packages/agent-hook/claude-code.mjs";
 import { eventFor as codexEventFor } from "../../../packages/agent-hook/codex.mjs";
 // @ts-ignore -- as above
 import { eventFor as geminiEventFor, fromGemini } from "../../../packages/agent-hook/gemini.mjs";
+// @ts-ignore -- as above
+import { eventFor as cursorEventFor, fromCursor } from "../../../packages/agent-hook/cursor.mjs";
 
 const base = { session_id: "0b82f04c-8e18-45d5-884a-20ccb5916e78", cwd: "/work/repo" };
 
@@ -97,6 +99,36 @@ const geminiInputs = [
 test("everything the Gemini CLI hook sends is an event the API accepts as it is", () => {
   for (const input of geminiInputs) {
     const body = geminiEventFor(fromGemini(input), { root: "/work/repo" });
+    assert.ok(body, input.hook_event_name);
+    const parsed = parseAgentEvent(body);
+    assert.equal(parsed.ok, true, JSON.stringify(body));
+    if (parsed.ok) assert.deepEqual({ ...parsed.input }, body);
+  }
+});
+
+const cursorBase = {
+  conversation_id: "668320d2-2fd8-4888-b33c-2a466fec86e7",
+  generation_id: "490b90b7-a2ce-4c2c-bb76-cb77b125df2f",
+  model: "some-model",
+  cursor_version: "1.7.2",
+  workspace_roots: ["/work/repo"],
+  user_email: null,
+  transcript_path: null,
+};
+
+const cursorInputs = [
+  { ...cursorBase, hook_event_name: "sessionStart", session_id: cursorBase.conversation_id, is_background_agent: false },
+  { ...cursorBase, hook_event_name: "stop", status: "completed", loop_count: 0 },
+  { ...cursorBase, hook_event_name: "sessionEnd", session_id: cursorBase.conversation_id, reason: "completed" },
+  { ...cursorBase, hook_event_name: "postToolUse", tool_name: "Shell", tool_input: { command: "npm test" }, tool_output: "{}", tool_use_id: "abc123", cwd: "/work/repo" },
+  { ...cursorBase, hook_event_name: "postToolUse", tool_name: "Read", tool_input: { file_path: `/work/repo/${"d/".repeat(300)}f` }, tool_output: "{}", tool_use_id: "abc124", cwd: "/work/repo" },
+  // The colon is Cursor's own spelling of an MCP tool, and has to survive the API.
+  { ...cursorBase, hook_event_name: "postToolUse", tool_name: "MCP:some_tool", tool_input: "{}", tool_output: "{}", tool_use_id: "abc125" },
+];
+
+test("everything the Cursor hook sends is an event the API accepts as it is", () => {
+  for (const input of cursorInputs) {
+    const body = cursorEventFor(fromCursor(input), { root: "/work/repo" });
     assert.ok(body, input.hook_event_name);
     const parsed = parseAgentEvent(body);
     assert.equal(parsed.ok, true, JSON.stringify(body));

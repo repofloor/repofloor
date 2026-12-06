@@ -188,6 +188,16 @@ export function eventFor(hook, options) {
   }
 }
 
+/**
+ * Cursor also runs the hooks it finds in Claude Code's settings files. An event that
+ * came that way is Cursor's work, not Claude Code's, and must not move this robot:
+ * cursor.mjs reports it, for the people who have installed that.
+ * @param {Obj} hook
+ */
+export function isFromCursor(hook) {
+  return "cursor_version" in hook;
+}
+
 /** @param {NodeJS.ProcessEnv} [env] */
 export function configDir(env = process.env) {
   return join(env["XDG_CONFIG_HOME"] || join(homedir(), ".config"), "repofloor");
@@ -294,6 +304,7 @@ async function readStdin() {
 
 async function runHook() {
   const hook = /** @type {Obj} */ (JSON.parse(await readStdin()));
+  if (isFromCursor(hook)) return;
   const dir = process.env["CLAUDE_PROJECT_DIR"] || str(hook["cwd"]) || process.cwd();
   const config = configFor(dir);
   if (!config) return;

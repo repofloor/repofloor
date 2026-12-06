@@ -2,9 +2,10 @@
 
 Hook scripts that put your coding agent in the repository's office, as a robot at your
 desk. One file per agent, no dependencies. Today: **Claude Code**
-([`claude-code.mjs`](claude-code.mjs)), **Codex CLI** ([`codex.mjs`](codex.mjs)) and
-**Gemini CLI** ([`gemini.mjs`](gemini.mjs)). What follows describes the Claude Code hook;
-[Codex CLI](#codex-cli) and [Gemini CLI](#gemini-cli) list what differs.
+([`claude-code.mjs`](claude-code.mjs)), **Codex CLI** ([`codex.mjs`](codex.mjs)),
+**Gemini CLI** ([`gemini.mjs`](gemini.mjs)) and **Cursor** ([`cursor.mjs`](cursor.mjs)).
+What follows describes the Claude Code hook; [Codex CLI](#codex-cli),
+[Gemini CLI](#gemini-cli) and [Cursor](#cursor) list what differs.
 
 The receiving end is `POST /agent/events` in [`apps/api`](../../apps/api/README.md#agents);
 the decisions behind it are in [ADR 0004](../../docs/adr/0004-agent-tokens.md).
@@ -130,6 +131,37 @@ differs:
 | `glob` | The glob. |
 | `web_fetch` | The host of the first URL in the prompt. Nothing else of the prompt. |
 | anything else, MCP tools included | No target. |
+
+## Cursor
+
+The same thing for the agent in the Cursor app, with `cursor.mjs` in the install line.
+Written against Cursor's hooks documentation (`hooks.json`, `"version": 1`). What differs:
+
+- **Where the hooks go.** A repository's `.cursor/hooks.json` is shared with everyone who
+  clones it, so `install` adds the hooks to your own `~/.cursor/hooks.json`. The hook
+  runs in every project and sends only from the ones you have installed it for. A file
+  there that is not plain JSON is left alone.
+- **Other names.** The events are `sessionStart`, `postToolUse` (every tool), `stop` and
+  `sessionEnd`; the session is Cursor's `conversation_id`.
+- **It prints `{}`**, which is what Cursor's own example of a hook with nothing to say does.
+- **Cloud agents are not shown.** They load hooks from the repository only, never from
+  your home directory. So is anything Cursor's terminal product does through its own,
+  different, hook system.
+- **Cursor also runs Claude Code's hooks.** By default it loads `.claude/settings*.json`
+  and runs what it finds there. If the Claude Code hook is installed in the same
+  repository, that hook recognises an event that came from Cursor and stays quiet, so a
+  Cursor tool call does not move the Claude Code robot.
+- **The token** is under `cursor.projects` in `agent.json`. Your Cursor account's email,
+  which Cursor puts in every hook's input, is not read and is not sent.
+- **What leaves your machine:**
+
+| Tool | Target |
+|---|---|
+| `Shell` | The program, a multiplexer's subcommand, never an argument. |
+| `Read`, `Write`, `Delete` | The path relative to the project, when the input names it `file_path`, `path` or `target_file`. Cursor does not document these inputs; any other key is not read, and then there is no target. |
+| `Grep` | The directory searched, if given as `path`. Never the pattern. |
+| `Task` | The subagent's type. |
+| anything else, `MCP:*` tools included | No target. |
 
 ## It never gets in the way
 

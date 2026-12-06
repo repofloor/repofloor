@@ -13,7 +13,7 @@ export const PROVIDERS = [
   { id: "codex", label: "Codex CLI", hook: true },
   { id: "gemini-cli", label: "Gemini CLI", hook: true },
   { id: "copilot", label: "Copilot", hook: false },
-  { id: "cursor", label: "Cursor", hook: false },
+  { id: "cursor", label: "Cursor", hook: true },
   { id: "aider", label: "Aider", hook: false },
   { id: "other", label: "Other", hook: false },
 ] as const;
@@ -41,6 +41,11 @@ export const HOOKS: Record<string, { file: string; body: string; after?: string 
     file: "gemini.mjs",
     body: "Run this in the repository. It adds a hook to your own ~/.gemini/settings.json, which reports from the repositories you connect and stays silent everywhere else. The token is kept in your home directory, not in the project.",
     after: "Gemini CLI runs hooks only in folders it trusts, and waits for each one: if this server cannot be reached, a tool call takes about a second longer.",
+  },
+  cursor: {
+    file: "cursor.mjs",
+    body: "Run this in the repository. It adds a hook to your own ~/.cursor/hooks.json, which reports from the repositories you connect and stays silent everywhere else. The token is kept in your home directory, not in the project.",
+    after: "This covers the agent in the Cursor app on your machine. Cloud agents do not load hooks from your home directory, so they are not shown.",
   },
 };
 

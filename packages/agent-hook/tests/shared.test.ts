@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import * as claude from "../claude-code.mjs";
 import * as codex from "../codex.mjs";
 import * as gemini from "../gemini.mjs";
+import * as cursor from "../cursor.mjs";
 
 /** A function's source without its comments, which are allowed to differ. */
 const source = (fn: unknown): string =>
@@ -22,7 +23,7 @@ const source = (fn: unknown): string =>
 const COPIED = ["commandSummary", "isSafeUrl", "configDir", "eventFor"] as const;
 const BOUNDS = ["MAX_TARGET", "MAX_TOOL", "SEND_TIMEOUT_MS", "HOOK_MARKER"] as const;
 
-for (const [name, hook] of [["codex", codex], ["gemini", gemini]] as const) {
+for (const [name, hook] of [["codex", codex], ["gemini", gemini], ["cursor", cursor]] as const) {
   test(`the parts ${name}.mjs copies from claude-code.mjs have not drifted`, () => {
     for (const fn of COPIED) assert.equal(source(hook[fn]), source(claude[fn]), fn);
     for (const bound of BOUNDS) assert.deepEqual(hook[bound], claude[bound], bound);
@@ -38,5 +39,6 @@ test("a command means the same thing to every hook", () => {
   for (const command of ["pnpm test", "git commit -m 'x'", "FOO=1 sudo docker compose up", "curl -u a:b https://x", ""]) {
     assert.equal(codex.commandSummary(command), claude.commandSummary(command), command);
     assert.equal(gemini.commandSummary(command), claude.commandSummary(command), command);
+    assert.equal(cursor.commandSummary(command), claude.commandSummary(command), command);
   }
 });
