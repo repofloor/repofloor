@@ -353,22 +353,23 @@ test("an event Cursor sends through Claude Code's settings is not Claude Code's 
   assert.equal(isFromCursor({ hook_event_name: "PostToolUse", session_id: "s1", tool_name: "Bash" }), false);
 });
 
-// The shape Claude Code 2.1.337 really sends, captured from a headless session on
-// 2026-12-06 with every value that was not ours replaced. It carries far more than the
-// documented fields — the tool's whole response, the last assistant message — and none
-// of that may reach the body.
+// The shape Claude Code 2.1.337 really sends, from a headless session on 2026-12-06:
+// the keys and their nesting are as captured, the ids, paths and texts are made up. It
+// carries far more than the documented fields — the tool's whole response, the last
+// assistant message — and none of that may reach the body.
 test("a real Claude Code session's input becomes the same small events", () => {
+  const session = "11111111-2222-4333-8444-555555555555";
   const common = {
-    session_id: "dbb9ab6a-36ac-424d-b34e-cc1bb1022191",
-    transcript_path: "/home/someone/.claude/projects/x/dbb9ab6a.jsonl",
+    session_id: session,
+    transcript_path: `/home/someone/.claude/projects/x/${session}.jsonl`,
     cwd: ROOT,
     scratchpad_dir: "/tmp/claude/scratch",
   };
   const turn = { ...common, prompt_id: "p1", permission_mode: "default", effort: { level: "medium" } };
-  const session = "dbb9ab6a-36ac-424d-b34e-cc1bb1022191";
   const unique = () => "u";
+  const options = { root: ROOT, unique };
 
-  assert.deepEqual(eventFor({ ...common, hook_event_name: "SessionStart", source: "startup" }, { root: ROOT, unique }), {
+  assert.deepEqual(eventFor({ ...common, hook_event_name: "SessionStart", source: "startup" }, options), {
     type: "session",
     session,
     seq: "start-u",
@@ -381,28 +382,30 @@ test("a real Claude Code session's input becomes the same small events", () => {
         hook_event_name: "PostToolUse",
         tool_name: "Bash",
         tool_input: { command: "git status --short", description: "SECRET description" },
-        tool_response: { stdout: "SECRET output", stderr: "", interrupted: false },
-        tool_use_id: "toolu_018qzgKW3FKqrLqY912m1mxW",
+        tool_response: { stdout: "SECRET output", stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+        tool_use_id: "toolu_01AAAAAAAAAAAAAAAAAAAAAA",
         duration_ms: 98,
       },
-      { root: ROOT, unique },
+      options,
     ),
-    { type: "tool_call", session, seq: "toolu_018qzgKW3FKqrLqY912m1mxW", tool: "Bash", target: "git status" },
+    { type: "tool_call", session, seq: "toolu_01AAAAAAAAAAAAAAAAAAAAAA", tool: "Bash", target: "git status" },
   );
+  // Claude Code names the project directory itself for a search of everything, and
+  // what is sent then is that directory's own name.
   assert.deepEqual(
     eventFor(
       {
         ...turn,
         hook_event_name: "PostToolUse",
         tool_name: "Grep",
-        tool_input: { pattern: "SECRET pattern", path: `${ROOT}/src`, output_mode: "content", "-n": true },
-        tool_response: { content: "SECRET match" },
-        tool_use_id: "toolu_01MtW3eT5UoUDv75afrzem9Z",
-        duration_ms: 12,
+        tool_input: { pattern: "SECRET pattern", path: ROOT, output_mode: "content", "-n": true },
+        tool_response: { mode: "content", numFiles: 0, filenames: [], content: "SECRET match", numLines: 1, totalLines: 1 },
+        tool_use_id: "toolu_01BBBBBBBBBBBBBBBBBBBBBB",
+        duration_ms: 27,
       },
-      { root: ROOT, unique },
+      options,
     ),
-    { type: "tool_call", session, seq: "toolu_01MtW3eT5UoUDv75afrzem9Z", tool: "Grep", target: "src" },
+    { type: "tool_call", session, seq: "toolu_01BBBBBBBBBBBBBBBBBBBBBB", tool: "Grep", target: "repofloor" },
   );
   assert.deepEqual(
     eventFor(
@@ -414,11 +417,11 @@ test("a real Claude Code session's input becomes the same small events", () => {
         background_tasks: [],
         session_crons: [],
       },
-      { root: ROOT, unique },
+      options,
     ),
     { type: "session", session, seq: "end-u", phase: "end" },
   );
-  assert.deepEqual(eventFor({ ...common, prompt_id: "p1", hook_event_name: "SessionEnd", reason: "other" }, { root: ROOT, unique }), {
+  assert.deepEqual(eventFor({ ...common, prompt_id: "p1", hook_event_name: "SessionEnd", reason: "other" }, options), {
     type: "session",
     session,
     seq: "end-u",
