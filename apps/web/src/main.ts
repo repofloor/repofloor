@@ -26,6 +26,8 @@ const mount = document.getElementById("view") as HTMLElement;
 const account = document.getElementById("account") as HTMLElement;
 
 let viewer: Viewer | null = null;
+/** Assumed until the api says otherwise, so an unreachable api still offers the link. */
+let signIn = true;
 let current: View | null = null;
 
 function show(route: Route): void {
@@ -34,7 +36,7 @@ function show(route: Route): void {
   current?.dispose();
   current = null;
 
-  const ctx: ViewContext = { api, viewer, mount, returnTo: location.pathname };
+  const ctx: ViewContext = { api, viewer, signIn, mount, returnTo: location.pathname };
   switch (route.kind) {
     case "home":
       current = renderBuildings(ctx);
@@ -91,6 +93,11 @@ function renderAccount(): void {
     return;
   }
 
+  if (!signIn) {
+    account.replaceChildren(el("span", { class: "account__hint" }, "Sign-in is not configured on this server. Public offices only."));
+    return;
+  }
+
   account.replaceChildren(
     el(
       "a",
@@ -107,7 +114,7 @@ function renderAccount(): void {
 
 async function boot(): Promise<void> {
   try {
-    viewer = await api.viewer();
+    ({ viewer, signIn } = await api.session());
   } catch {
     // The api being unreachable is not a reason to render nothing: a public office
     // still loads, and the view that needs the api will say so itself.

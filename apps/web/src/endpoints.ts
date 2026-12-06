@@ -44,6 +44,10 @@ export function socketUrl(base: string, officeId: string, pageOrigin: string): s
 }
 
 /** Sign-in sends the browser to GitHub and back to where it was. */
+/** Said wherever a sign-in link would otherwise be, on a server that cannot sign anyone in. */
+export const NO_SIGN_IN =
+  "This Repofloor server has no sign-in configured, so it can show public offices only. Whoever runs it has to set that up.";
+
 export function signInPath(returnTo: string): string {
   return `/auth/github?return_to=${encodeURIComponent(returnTo)}`;
 }

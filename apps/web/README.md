@@ -30,7 +30,8 @@ and a trickle of events:
 pnpm --filter @repofloor/web dev:fake     # fake api on :8787, fake socket on :8788
 ```
 
-`ANONYMOUS=1` makes it answer `/auth/me` with a 401, `PARTIAL=1` makes `GET /offices`
+`ANONYMOUS=1` makes it answer `/auth/me` with a 401, `SIGN_IN=off` with the 501 of a server
+that has no sign-in configured (the page then offers no sign-in link), `PARTIAL=1` makes `GET /offices`
 report a partial listing, and `TICK_MS` changes how often something happens. It
 authorizes nothing: never run it anywhere but a laptop.
 
@@ -127,6 +128,6 @@ scripts/
   fake-services.mjs   the fixture above
 ```
 
-The pure modules are the tested ones (`pnpm --filter @repofloor/web test`, 58 tests, no
+The pure modules are the tested ones (`pnpm --filter @repofloor/web test`, 59 tests, no
 DOM): routing, url building, frame parsing, the strip and log wording, the api's failure
 mapping, and the socket's state machine against a fake socket.

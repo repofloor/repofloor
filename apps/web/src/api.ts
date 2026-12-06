@@ -103,6 +103,12 @@ export interface AgentTokenRequest {
   name?: string;
 }
 
+export interface Session {
+  viewer: Viewer | null;
+  /** False when the server has no sign-in configured: `/auth/github` would answer 501. */
+  signIn: boolean;
+}
+
 export interface ApiClientOptions {
   /** Empty means this page's own origin, which is the deployment we document. */
   base?: string;
@@ -118,15 +124,24 @@ export class ApiClient {
     this.#fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
   }
 
-  /** Who is signed in, or `null`. Not an error: being anonymous is a normal state. */
-  async viewer(): Promise<Viewer | null> {
+  /**
+   * Who is signed in, and whether this server can sign anybody in at all. Both `401`
+   * (nobody signed in) and `501` (sign-in not configured) are "no viewer", and neither
+   * is an error — but only after the first is a sign-in link worth offering.
+   */
+  async session(): Promise<Session> {
     try {
-      return await this.#get<Viewer>("/auth/me");
+      return { viewer: await this.#get<Viewer>("/auth/me"), signIn: true };
     } catch (err) {
-      // 501 (sign-in not configured) and 401 (nobody signed in) are both "no viewer".
-      if (err instanceof ApiError && (err.kind === "unauthenticated" || err.status === 501)) return null;
+      if (err instanceof ApiError && err.status === 501) return { viewer: null, signIn: false };
+      if (err instanceof ApiError && err.kind === "unauthenticated") return { viewer: null, signIn: true };
       throw err;
     }
+  }
+
+  /** Who is signed in, or `null`. Not an error: being anonymous is a normal state. */
+  async viewer(): Promise<Viewer | null> {
+    return (await this.session()).viewer;
   }
 
   async offices(): Promise<OfficeListing> {

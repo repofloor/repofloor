@@ -231,8 +231,7 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   `/var` is a symlink — so under a temp directory the comparison failed and the hook exited quietly.
   Compared as real paths now, and the test runs the command from the settings file through the shell,
   which is what would have caught it.
-- **Not yet run inside a real Claude Code session.** The hook input and the settings shape are written
-  to the documented format and exercised as a child process, but no actual session has fired it.
+- Run inside a real Claude Code session on 2026-12-06 (see "Found by running the agent flow").
 
 ## Done (Phase 3, third slice — the agents page)
 
@@ -340,6 +339,40 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   test uses a stand-in script. Unseen in particular: Ctrl-C with the real program on a real terminal,
   and Windows, where signals and the `aider` launcher script (`aider.exe`/`.cmd`) differ.
 
+## Found by running the agent flow (2026-12-06)
+
+What was run, and what was not. The compose stack was built and started locally **without** a GitHub
+App (no credentials were at hand), so it is the stack `docker compose up` gives a newcomer:
+`"signIn":"disabled","appIdentity":"absent","agents":"disabled"`.
+
+- **`pnpm smoke` passed 18/18 on its first ever run**, on non-default host ports (`API_PORT`,
+  `POSTGRES_PORT`; `API=` / `WS=` / `PROXY=` for the script). Nothing needed fixing.
+- **Claude Code 2.1.337, headless (`claude -p`), fired the installed hook.** Five tool calls (Read,
+  Edit, Write, Bash, Grep) became five `tool_call` bodies with relative paths and `git status` for the
+  command; SessionStart, Stop and SessionEnd became `start`, `end`, `end`. All eight POSTs reached the
+  api through the proxy and were answered `501 agent_tokens_not_configured`; the hook stayed silent and
+  Claude Code was unaffected. The real input carries much more than the documented fields
+  (`tool_response`, `last_assistant_message`, `transcript_path`, `effort`, …); a redacted copy is now a
+  test in `packages/agent-hook/tests/claude-code.test.ts`, which asserts none of it reaches the body.
+- **Found: a server without sign-in offered sign-in everywhere.** `/auth/me` answers 501 there and the
+  page treated that like "nobody signed in", so the header, the agents page and every empty or
+  not-found state showed "Sign in with GitHub" — a link to `/auth/github`, which answers
+  `{"error":"sign_in_not_configured"}` as raw JSON. `ApiClient.session()` now tells the two apart,
+  `ViewContext.signIn` carries it, and no sign-in link is drawn when it is false; the page says the
+  server has no sign-in configured instead. `SIGN_IN=off` on the fixture reproduces it.
+- The root README still said 17 smoke checks. It is 18.
+
+**Still not verified, and why:**
+
+- **Mint in the page → install → see the robot.** Needs the App's private key and OAuth secret in a
+  local `.env`; they were not available. Nothing past the 501 has been exercised by a real agent: not
+  the token, not the write check against GitHub, not the robot in the office. With the credentials, no
+  tunnel is needed for this part: add `http://localhost:8080/auth/github/callback` to the App's
+  callback URLs, set `PUBLIC_BASE_URL=http://localhost:8080`, and record the existing installation
+  through `/auth/install/callback?installation_id=…` (it is read back from GitHub as the App).
+- **Codex CLI, Gemini CLI, Cursor and Aider were not run.** Only Claude Code was. Their hook inputs are
+  still written to documentation, and Cursor's to guesses.
+
 ## Found by running it (2D-3 follow-up)
 
 - **The Dockerfiles did not know about `packages/collect`.** CI ran `pnpm build` over the workspace and
@@ -426,9 +459,9 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
    So are all five adapters (four hooks and the Aider launcher) and the agents page in `apps/web`.
-   **None of them has run inside its real agent.** Next, before anything new: run the whole path once
-   on a real stack, with each agent (mint in the page, install, see the robot), and fix what that
-   shows. A further adapter, if one is wanted, is one more file in `packages/agent-hook`, an entry in `HOOKS`
+   Only Claude Code has run inside its real agent, and only against a stack without an App (see
+   "Found by running the agent flow"). Next, before anything new: with the App's credentials in a
+   local `.env`, mint in the page, install, and see the robot; then run Codex, Gemini and Cursor. A further adapter, if one is wanted, is one more file in `packages/agent-hook`, an entry in `HOOKS`
    and a `hook: true` in `apps/web/src/agents.ts`, a case in the api's contract test, and the
    copied functions added to `tests/shared.test.ts`.
 

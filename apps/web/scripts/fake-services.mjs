@@ -99,6 +99,7 @@ const api = createServer((req, res) => {
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
   if (path === "/auth/me") {
+    if (process.env.SIGN_IN === "off") return json(res, 501, { error: "sign_in_not_configured" });
     return signedIn
       ? json(res, 200, { login: "aliosmanmho", id: 1, avatarUrl: "https://avatars.githubusercontent.com/u/1?v=4", expiresAt: new Date(Date.now() + 36e5).toISOString() })
       : json(res, 401, { error: "unauthenticated" });
