@@ -12,7 +12,7 @@
  */
 
 import { ApiError, type AgentTokenSummary, type MintedAgentToken, type OfficeSummary } from "../api.js";
-import { AGENT_NAME, PROVIDERS, dateText, hookAccepts, installCommands, mintFailureText } from "../agents.js";
+import { AGENT_NAME, HOOKS, PROVIDERS, dateText, hookAccepts, installCommands, mintFailureText } from "../agents.js";
 import { el } from "../dom.js";
 import { signInPath } from "../endpoints.js";
 import { officePagePath } from "../route.js";
@@ -278,7 +278,8 @@ function copyButton(label: string, text: string, source: HTMLElement): HTMLButto
 
 function mintedPanel(minted: MintedAgentToken): HTMLElement {
   const origin = location.origin;
-  const hook = PROVIDERS.find((p) => p.id === minted.provider)?.hook === true;
+  const provider = PROVIDERS.find((p) => p.id === minted.provider);
+  const hook = provider?.hook === true ? HOOKS[minted.provider] : undefined;
   const token = el("code", { class: "code code--token", text: minted.token });
 
   const nodes: Array<Node | null> = [
@@ -293,13 +294,14 @@ function mintedPanel(minted: MintedAgentToken): HTMLElement {
   ];
 
   if (hook) {
-    const commands = installCommands(origin, minted.token);
+    const commands = installCommands(origin, minted.token, minted.provider);
     const block = el("pre", { class: "code code--block", text: commands });
     nodes.push(
-      el("h3", { class: "minted__step" }, "Connect Claude Code"),
-      el("p", { class: "minted__body" }, "Run this in the repository. It installs a hook for that repository only and keeps the token in your home directory, not in the project."),
+      el("h3", { class: "minted__step" }, `Connect ${provider?.label ?? minted.provider}`),
+      el("p", { class: "minted__body" }, hook.body),
       block,
       el("div", { class: "minted__row" }, copyButton("Copy commands", commands, block)),
+      hook.after ? el("p", { class: "minted__body" }, hook.after) : null,
       hookAccepts(origin)
         ? null
         : el(

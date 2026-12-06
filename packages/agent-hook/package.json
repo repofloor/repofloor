@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "repofloor-claude-code": "./claude-code.mjs"
+    "repofloor-claude-code": "./claude-code.mjs",
+    "repofloor-codex": "./codex.mjs"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
