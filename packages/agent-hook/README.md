@@ -2,7 +2,8 @@
 
 Hook scripts that put your coding agent in the repository's office, as a robot at your
 desk. One file per agent, no dependencies. Today: **Claude Code**
-([`claude-code.mjs`](claude-code.mjs)).
+([`claude-code.mjs`](claude-code.mjs)) and **Codex CLI** ([`codex.mjs`](codex.mjs)).
+What follows describes the Claude Code hook; [Codex CLI](#codex-cli) lists what differs.
 
 The receiving end is `POST /agent/events` in [`apps/api`](../../apps/api/README.md#agents);
 the decisions behind it are in [ADR 0004](../../docs/adr/0004-agent-tokens.md).
@@ -61,6 +62,37 @@ contents, no command output, no prompts, no arguments.
 `targetFor` in the script is the whole of this rule, and the tests pin it down. The
 server cuts the target again, but it cannot un-send what a hook sent, so this file is
 where the promise is kept.
+
+## Codex CLI
+
+The same thing for Codex, with `codex.mjs` in place of `claude-code.mjs` in the install
+line. Codex's hooks are shaped like Claude Code's, so the events, the bounds and the
+"never gets in the way" rules below are the same. What differs:
+
+- **Where the hooks go.** Codex has no per-project hooks file that is yours alone: a
+  repository's `.codex/hooks.json` is shared with everyone who clones it. So `install`
+  adds the four hooks to your own `~/.codex/hooks.json` (`$CODEX_HOME` is honoured). The
+  hook then runs in every project and sends only from the ones you have installed it
+  for; anywhere else it exits without a request.
+- **You have to trust it once.** Codex does not run a hook it has not been told to trust.
+  After installing, open Codex, run `/hooks` and approve the new entries. The command is
+  the same for every repository, so this is once per machine, and again only if the
+  command changes.
+- **The token is kept apart.** In `~/.config/repofloor/agent.json` Codex's tokens are
+  under `codex.projects`, so one repository can have a Claude Code robot and a Codex
+  robot, each with its own token.
+- **`uninstall`** forgets the repository, and takes the hooks out of `~/.codex/hooks.json`
+  when it was the last one.
+- **What leaves your machine:**
+
+| Tool | Target |
+|---|---|
+| `Bash` (Codex's shell tools) | As above: the program, a multiplexer's subcommand, never an argument. Codex may hand the call over as `["bash", "-lc", "…"]`; the script inside is what is read. |
+| `apply_patch` | The first file the patch touches, relative to the project. Read from the patch's `*** Update File:` header; nothing else of the patch is looked at. |
+| anything else, MCP tools included | No target. |
+
+Needs a Codex with hooks on (`codex features list` shows `hooks … true`; it is the
+default in current releases).
 
 ## It never gets in the way
 

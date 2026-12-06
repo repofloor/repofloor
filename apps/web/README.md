@@ -127,6 +127,6 @@ scripts/
   fake-services.mjs   the fixture above
 ```
 
-The pure modules are the tested ones (`pnpm --filter @repofloor/web test`, 57 tests, no
+The pure modules are the tested ones (`pnpm --filter @repofloor/web test`, 58 tests, no
 DOM): routing, url building, frame parsing, the strip and log wording, the api's failure
 mapping, and the socket's state machine against a fake socket.

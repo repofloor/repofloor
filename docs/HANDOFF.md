@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, then the agents page in `apps/web`)._
+_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI hook)._
 
 ## Done (Phase 0)
 
@@ -254,6 +254,28 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   only the documented shape), the 501 state in a browser, and the smoke check itself, which needs the
   compose stack up.
 
+## Done (Phase 3, fourth slice — the Codex CLI hook)
+
+- `packages/agent-hook/codex.mjs`, written against Codex CLI 0.174 (hooks are `stable` and on by
+  default there). Codex's hooks copy Claude Code's shape: same events, same stdin fields, so the
+  event-building half of the file is the same code.
+- **The hooks are copies, not a shared module**, because each has to work as one fetched file.
+  `tests/shared.test.ts` compares the copied functions' source and fails when one side changes alone.
+- **Installed into the user's `~/.codex/hooks.json`, not the repository.** A project's
+  `.codex/hooks.json` is shared with every clone, and ours holds a path into one person's home. The
+  hook therefore runs in every project and is silent outside the configured ones (tested).
+- Tokens for Codex live under `codex.projects` in `agent.json`, so a repository can hold a Claude Code
+  robot and a Codex robot with a token each. `claude-code.mjs` was not touched and preserves the key.
+- `targetFor` knows two tools: `Bash` (a string or argv; `["bash","-lc",script]` is unwrapped, and
+  in plain argv an argument is never re-read as a command) and `apply_patch` (the first file in the
+  patch's header). Everything else sends its name only.
+- **Codex will not run the hook until the user approves it with `/hooks`.** The installer and the
+  agents page both say so. Nothing we can do about that from a script, and nothing we should.
+- **Not run inside a real Codex session.** The payloads in the tests follow Codex's generated JSON
+  schema for the hook input, but `tool_input` is untyped there: that `apply_patch` puts the patch
+  text in `tool_input.command` comes from the documentation, and whether `Bash` sends a string or
+  argv was not observed (both are handled). One real session with `REPOFLOOR_DEBUG=1` settles it.
+
 ## Found by running it (2D-3 follow-up)
 
 - **The Dockerfiles did not know about `packages/collect`.** CI ran `pnpm build` over the workspace and
@@ -339,9 +361,11 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
-   So are the Claude Code hook and the agents page in `apps/web`. Next: run the whole path once on a
-   real stack (mint in the page, install the hook, see the robot), then the other adapters (each is
-   one more file in `packages/agent-hook` and one `hook: true` in `apps/web/src/agents.ts`).
+   So are the Claude Code and Codex CLI hooks and the agents page in `apps/web`. Next: run the whole
+   path once on a real stack, with each agent (mint in the page, install the hook, see the robot).
+   Then the remaining adapters. Each is one more file in `packages/agent-hook`, an entry in `HOOKS`
+   and a `hook: true` in `apps/web/src/agents.ts`, a case in the api's contract test, and the
+   copied functions added to `tests/shared.test.ts`.
 
 ## Decisions already made
 

@@ -104,7 +104,8 @@ time. Rule 6, and ADR 0003 decision 1.
 - [x] Agent tokens; `POST /agent/events` ([ADR 0004](adr/0004-agent-tokens.md))
 - [x] Claude Code hook script (`PostToolUse`, `Stop`) — one-line install (`packages/agent-hook`)
 - [x] Agents page in `apps/web` (`/settings/agents`): mint, install command, revoke
-- [ ] Adapters: Codex CLI, Gemini CLI, Cursor, Aider
+- [x] Adapter: Codex CLI (`packages/agent-hook/codex.mjs`)
+- [ ] Adapters: Gemini CLI, Cursor, Aider
 - [ ] Robot avatars per provider, tool-trail bubble, "pair programming" pose next to the owner
 
 ## Phase 4 — Rooms & chat

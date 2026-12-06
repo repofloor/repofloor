@@ -10,7 +10,7 @@ import { ApiError } from "./api.js";
 /** The providers the api accepts. Mirrors `AGENT_PROVIDERS` in `apps/api/src/agent-tokens.ts`. */
 export const PROVIDERS = [
   { id: "claude-code", label: "Claude Code", hook: true },
-  { id: "codex", label: "Codex CLI", hook: false },
+  { id: "codex", label: "Codex CLI", hook: true },
   { id: "gemini-cli", label: "Gemini CLI", hook: false },
   { id: "copilot", label: "Copilot", hook: false },
   { id: "cursor", label: "Cursor", hook: false },
@@ -21,17 +21,35 @@ export const PROVIDERS = [
 /** The api's own rule for an agent name, so a bad one is caught before the request. */
 export const AGENT_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
-const HOOK_URL = "https://raw.githubusercontent.com/repofloor/repofloor/main/packages/agent-hook/claude-code.mjs";
+const HOOK_BASE = "https://raw.githubusercontent.com/repofloor/repofloor/main/packages/agent-hook";
 
 /**
- * What to paste in the repository to connect Claude Code. The token goes in through
+ * One entry per file in `packages/agent-hook`: the script, what running it changes on
+ * the reader's machine, and anything the agent still wants from them afterwards.
+ */
+export const HOOKS: Record<string, { file: string; body: string; after?: string }> = {
+  "claude-code": {
+    file: "claude-code.mjs",
+    body: "Run this in the repository. It installs a hook for that repository only and keeps the token in your home directory, not in the project.",
+  },
+  codex: {
+    file: "codex.mjs",
+    body: "Run this in the repository. It adds a hook to your own ~/.codex/hooks.json, which reports from the repositories you connect and stays silent everywhere else. The token is kept in your home directory, not in the project.",
+    after: "Then open Codex, run /hooks and approve the new entries. Codex does not run a hook until you have told it to trust it.",
+  },
+};
+
+/**
+ * What to paste in the repository to connect an agent. The token goes in through
  * the environment, never as an argument: arguments end up in shell history's neighbour,
  * the process list. Single quotes, and a token is base64url, so nothing needs escaping.
  */
-export function installCommands(origin: string, token: string): string {
+export function installCommands(origin: string, token: string, provider: string = "claude-code"): string {
+  const file = HOOKS[provider]?.file;
+  if (!file) return "";
   return [
     `export REPOFLOOR_AGENT_TOKEN='${token}'`,
-    `curl -fsSL ${HOOK_URL} -o /tmp/repofloor-hook.mjs && node /tmp/repofloor-hook.mjs install --url ${origin}`,
+    `curl -fsSL ${HOOK_BASE}/${file} -o /tmp/repofloor-hook.mjs && node /tmp/repofloor-hook.mjs install --url ${origin}`,
   ].join("\n");
 }
 

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { ApiClient, ApiError } from "../src/api.js";
-import { AGENT_NAME, PROVIDERS, dateText, hookAccepts, installCommands, mintFailureText } from "../src/agents.js";
+import { AGENT_NAME, HOOKS, PROVIDERS, dateText, hookAccepts, installCommands, mintFailureText } from "../src/agents.js";
 
 interface Call {
   method: string;
@@ -110,10 +110,20 @@ test("the page knows when the hook will refuse its origin", () => {
   assert.equal(hookAccepts("nonsense"), false);
 });
 
-test("the name rule is the api's, and exactly one provider has a hook today", () => {
+test("each agent with a hook gets its own script, and Codex is told about /hooks", () => {
+  const second = installCommands("https://floor.example", "rfa_x", "codex").split("\n")[1]!;
+  assert.match(second, /\/packages\/agent-hook\/codex\.mjs /);
+  assert.match(second, /install --url https:\/\/floor\.example$/);
+  assert.match(HOOKS["codex"]!.after ?? "", /\/hooks/);
+  assert.equal(HOOKS["claude-code"]!.after, undefined);
+  assert.equal(installCommands("https://floor.example", "rfa_x", "cursor"), "", "no script, no command to paste");
+});
+
+test("the name rule is the api's, and the providers with a hook are the ones with a script", () => {
   for (const good of ["claude-code", "a", "laptop-2", "0"]) assert.ok(AGENT_NAME.test(good), good);
   for (const bad of ["", "Claude", "-x", "has space", "agent:me:x", "a".repeat(33)]) assert.ok(!AGENT_NAME.test(bad), bad);
-  assert.deepEqual(PROVIDERS.filter((p) => p.hook).map((p) => p.id), ["claude-code"]);
+  assert.deepEqual(PROVIDERS.filter((p) => p.hook).map((p) => p.id), ["claude-code", "codex"]);
+  assert.deepEqual(Object.keys(HOOKS), ["claude-code", "codex"]);
 });
 
 test("a date is a date", () => {
