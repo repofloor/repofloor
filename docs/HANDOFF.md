@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI and Gemini CLI hooks)._
+_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI, Gemini CLI and Cursor hooks)._
 
 ## Done (Phase 0)
 
@@ -297,6 +297,29 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   tool definitions; older model families may use `path` where newer ones use `dir_path` (both read).
   Whether user-level hooks are really skipped in an untrusted folder was read from the code, not seen.
 
+## Done (Phase 3, sixth slice — the Cursor hook)
+
+- `packages/agent-hook/cursor.mjs`, written against Cursor's hooks documentation as fetched on
+  2026-12-06. `cursor.com/docs` redirected to `docs.grok.com` that day, where the product is
+  documented as "Grok Build"; the file paths (`~/.cursor/hooks.json`) and variables
+  (`CURSOR_PROJECT_DIR`) were still Cursor's, and the hook uses those.
+- `fromCursor` renames the events (`postToolUse`, `stop`, …) and takes `conversation_id` as the
+  session; the copied `eventFor` does the rest. Installed into `~/.cursor/hooks.json`, token under
+  `cursor.projects`, prints `{}`, finds `agent.json` beside itself: all as the Gemini hook does.
+- **`claude-code.mjs` changed too.** Cursor runs the hooks it finds in `.claude/settings*.json`, so
+  with both hooks installed one Cursor tool call would have moved both robots. The Claude Code hook
+  now returns at once for an input carrying `cursor_version`. **Unverified assumption:** that Cursor
+  hands a Claude-format hook its own input, base fields included. The documentation does not say.
+  If it translates the input to Claude Code's shape instead, the guard never fires and the double
+  robot is back; one real run shows which.
+- **`targetFor` is a guess for every tool but `Shell`.** Cursor documents only that input. For
+  `Read`/`Write`/`Delete` the hook reads `file_path`, `path` or `target_file` if present and
+  otherwise sends no target. Log one real payload per tool and tighten this.
+- Not covered, on purpose: cloud agents (they load repository hooks only), Tab, and the terminal
+  product's separate hook system (`.grok/hooks/`, different event and field names).
+- **Not run inside Cursor.** Only `cursor-agent` is installed on the machine this was written on,
+  and whether that binary still loads `~/.cursor/hooks.json` is itself unconfirmed.
+
 ## Found by running it (2D-3 follow-up)
 
 - **The Dockerfiles did not know about `packages/collect`.** CI ran `pnpm build` over the workspace and
@@ -382,7 +405,7 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
-   So are the Claude Code, Codex CLI and Gemini CLI hooks and the agents page in `apps/web`. Next: run the whole
+   So are the Claude Code, Codex CLI, Gemini CLI and Cursor hooks and the agents page in `apps/web`. Next: run the whole
    path once on a real stack, with each agent (mint in the page, install the hook, see the robot).
    Then the remaining adapters. Each is one more file in `packages/agent-hook`, an entry in `HOOKS`
    and a `hook: true` in `apps/web/src/agents.ts`, a case in the api's contract test, and the

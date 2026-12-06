@@ -8,7 +8,8 @@
   "bin": {
     "repofloor-claude-code": "./claude-code.mjs",
     "repofloor-codex": "./codex.mjs",
-    "repofloor-gemini": "./gemini.mjs"
+    "repofloor-gemini": "./gemini.mjs",
+    "repofloor-cursor": "./cursor.mjs"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

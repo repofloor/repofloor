@@ -32,7 +32,7 @@ packages/protocol   OfficeState / OfficeEvent contract. Plain JSON types, zero d
 packages/reducer    reduce(state, event), decay(state, now), replay(), githubToEvents(webhook). PURE.
 packages/collect    collect(): GitHub REST → OfficeEvent[] → replay → OfficeState. Shared by the Lite action and
                     Full mode’s resync, deliberately one implementation (rule 1). `mode` and `userAgent` are options.
-packages/agent-hook Hook scripts that send agent events to apps/api. Each (claude-code.mjs, codex.mjs, gemini.mjs) is ONE plain,
+packages/agent-hook Hook scripts that send agent events to apps/api. Each (claude-code.mjs, codex.mjs, gemini.mjs, cursor.mjs) is ONE plain,
                     dependency-free file (JSDoc + checkJs, no build) so it can be curl'd and run. `targetFor` is the
                     privacy rule. Shared code is COPIED between them; tests/shared.test.ts fails when the copies drift.
 packages/engine     Pixi.js v8 renderer. OfficeRenderer.mount/setState/applyEffect. Procedural pixel art.

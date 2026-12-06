@@ -19,6 +19,7 @@ import {
   isSafeUrl,
   mergeHooks,
   targetFor,
+  isFromCursor,
   HOOK_EVENTS,
   MAX_TARGET,
 } from "../claude-code.mjs";
@@ -344,4 +345,10 @@ test("install refuses a plain-http URL, a missing token and a broken settings fi
   assert.equal(broken.code, 1);
   assert.equal(readFileSync(settingsPath, "utf8"), "{ not json", "left exactly as it was");
   assert.throws(() => statSync(join(env.XDG_CONFIG_HOME!, "repofloor", "agent.json")), "and no token was written");
+});
+
+test("an event Cursor sends through Claude Code's settings is not Claude Code's to report", () => {
+  // Cursor runs the hooks it finds in .claude/settings*.json as well as its own.
+  assert.equal(isFromCursor({ hook_event_name: "PostToolUse", cursor_version: "1.7.2", conversation_id: "c1" }), true);
+  assert.equal(isFromCursor({ hook_event_name: "PostToolUse", session_id: "s1", tool_name: "Bash" }), false);
 });
