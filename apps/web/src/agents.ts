@@ -50,7 +50,7 @@ export const HOOKS: Record<string, { file: string; body: string; after?: string 
   aider: {
     file: "aider.mjs",
     body: "Run this in the repository. Aider has no hooks, so this installs a launcher instead and changes nothing in Aider's own configuration. The token is kept in your home directory, not in the project.",
-    after: "Then start Aider through the launcher, with the arguments you always use: node ~/.config/repofloor/aider.mjs run -- <aider arguments>. Started any other way, Aider is not shown.",
+    after: "Then start Aider with the line the installer prints, which looks like: node ~/.config/repofloor/aider.mjs run -- <aider arguments>. Started any other way, Aider is not shown.",
   },
 };
 

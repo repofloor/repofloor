@@ -40,7 +40,14 @@ test("nothing else in the file is read: not the prompt, the reply, the diff or o
     "-SECRET = 'hunter2'",
     "+SECRET = os.environ['SECRET']",
     "Applied edit to apps/api/src/app.ts",
+    // Aider's own lines end in two spaces. Without them it is the model quoting something.
+    "> Applied edit to apps/api/src/app.ts",
+    "> Running make sure the password is rotated",
+    "> Running make deploy ",
+    "> Running make deploy   ",
+    "> Commit 1a2b3c4 fix: something",
     "> Tokens: 12k sent, 340 received. Cost: $0.04 message, $0.31 session.  ",
+    ">   ",
     "> Add file to the chat? (Y)es/(N)o [Yes]: y  ",
     "> Did not apply edit to app.ts (--dry-run)  ",
     "> Committing app.ts before applying edits.  ",
@@ -226,7 +233,8 @@ test("Ctrl-C is Aider's: the launcher ignores the interrupt and leaves when Aide
   const project = realpathSync(mkdtempSync(join(tmpdir(), "repofloor-aider-sigint-")));
   const aider = fakeAider(project, `process.on("SIGINT", () => {}); console.log("ready"); await sleep(900); console.log("still here"); process.exit(3);`);
   const { child, done } = start(["run", "--"], { env: { REPOFLOOR_AIDER_BIN: aider, HISTORY: join(project, "h.md"), HOME: project, XDG_CONFIG_HOME: project }, cwd: project });
-  await new Promise((r) => setTimeout(r, 400));
+  // Aider is up, so the launcher has long since installed its handler: it does that before starting Aider.
+  await new Promise<void>((ready) => child.stdout.on("data", (d) => String(d).includes("ready") && ready()));
   child.kill("SIGINT");
   const result = await done;
   assert.deepEqual(result, { code: 3, stdout: "ready\nstill here\n", stderr: "" });

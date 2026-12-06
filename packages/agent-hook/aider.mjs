@@ -137,17 +137,21 @@ export function targetFor(tool, input, root, cwd = root) {
  * such lines this launcher reads. Every other line — the prompt (`#### …`), the reply,
  * the diff — returns undefined here and goes no further.
  *
- * A reply could contain a line that looks like one of these, so an edit only counts
- * when the path is a file that exists in the project: text that is not a path cannot
- * pass, and a command is cut to its program whoever wrote it.
+ * The model's reply goes into the same file and could contain a line that looks like
+ * one of these. Two things stand in the way. Aider ends its own lines with two spaces
+ * (a markdown line break) and writes a reply as it came, so a line without them is not
+ * Aider's. And since a reply could end a line that way too, an edit only counts for a
+ * file that exists in the project, and a command is cut to its program whoever wrote it.
  *
  * @param {string} line @param {string} root
  * @param {(path: string, root: string) => boolean} [isFile]
  * @returns {{ tool: string, input: Obj } | undefined}
  */
 export function callFor(line, root, isFile = isFileInside) {
-  const text = line.trimEnd();
-  if (!text.startsWith("> ")) return undefined;
+  // `> <text>` and then exactly Aider's two spaces, with a \r before the newline on Windows.
+  const own = /^(> .*\S) {2}\r?$/.exec(line)?.[1];
+  if (!own) return undefined;
+  const text = own;
 
   const edited = /^> Applied edit to (.+)$/.exec(text)?.[1];
   if (edited) return isFile(resolve(root, edited), root) ? { tool: "Edit", input: { file_path: resolve(root, edited) } } : undefined;
@@ -386,9 +390,9 @@ async function runAider(args) {
     if (process.env["REPOFLOOR_DEBUG"]) console.error(`repofloor: ${err instanceof Error ? err.message : err}`);
   }
 
+  process.on("SIGINT", () => {});
   const program = process.env["REPOFLOOR_AIDER_BIN"] || "aider";
   const child = spawn(program, args, { stdio: "inherit" });
-  process.on("SIGINT", () => {});
   for (const signal of /** @type {const} */ (["SIGTERM", "SIGHUP"])) process.on(signal, () => child.kill(signal));
 
   const exited = /** @type {Promise<number>} */ (

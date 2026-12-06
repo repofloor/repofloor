@@ -173,7 +173,8 @@ options that were turned down and why. Written against Aider 0.86.2.
 Install as above with `aider.mjs` in the line. That stores the token (under
 `aider.projects` in `agent.json`) and keeps a copy of the script; nothing of Aider's is
 touched — no `.aider.conf.yml`, no lint or test command, no git hook. Then start Aider
-like this, with the arguments you always use:
+with the line the installer prints, and the arguments you always use. With the default
+config directory that is:
 
 ```bash
 node ~/.config/repofloor/aider.mjs run -- --model sonnet app.py
@@ -189,7 +190,12 @@ An alias makes that the default: `alias aider='node ~/.config/repofloor/aider.mj
   already writes (`.aider.chat.history.md`), from where it ended when Aider started.
   **That file holds your prompts, the model's replies and the code.** The launcher looks
   for three kinds of line that Aider writes about itself and passes over everything
-  else; `callFor` in the script is the whole of that rule. This is a weaker position than
+  else; `callFor` in the script is the whole of that rule. A line counts as Aider's own
+  only if it ends the way Aider ends its lines (two spaces); the model's reply is in the
+  same file, which is why an edit is also checked against the files that exist. What
+  that leaves: a reply that quotes a line shaped exactly like Aider's `Running …`, two
+  trailing spaces included, would be read as a command, and up to three plain words of
+  it sent. Not seen, not impossible. This is a weaker position than
   the hooks', which are never handed the conversation at all, and it is the price of
   Aider having no hooks.
 - **What leaves your machine:**
@@ -205,7 +211,10 @@ An alias makes that the default: `alias aider='node ~/.config/repofloor/aider.mj
   are picked up within a third of a second.
 - **If you moved the history file** with `--chat-history-file` or
   `AIDER_CHAT_HISTORY_FILE`, the launcher follows it there. If you moved it in
-  `.aider.conf.yml` it is not found: pass the option on the command line as well.
+  `.aider.conf.yml` or in a `.env` file it is not found: pass the option on the command
+  line as well.
+- **Two Aiders in one repository** write to the same history file, so each launcher
+  reports what both do.
 - **`REPOFLOOR_AIDER_BIN`** names the program to start, if `aider` is not on your `PATH`.
 
 ## It never gets in the way

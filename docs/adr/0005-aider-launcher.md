@@ -67,9 +67,14 @@ history file while it runs (option 6), and exits with Aider's exit code.
   request contains it. But the promise is now "we read it and send none of it", which is
   weaker than "we are never given it", and the README says that plainly.
 - **A reply can imitate Aider's own lines.** The model's text goes into the same file.
-  An edit is therefore reported only for a path that is an existing file inside the
-  project, and a command is cut to its program whoever wrote the line. The worst a
-  forged line can do is make the robot look as if it edited a real file.
+  Aider ends its own lines with two spaces and writes a reply as it came, so a line
+  without them is not read; a reply can still end a line that way, so an edit is also
+  reported only for a path that is an existing file inside the project, and a command is
+  cut to its program whoever wrote the line. A forged command line could therefore send
+  up to three bare words of a reply (a "program" and two "subcommands"). That gap is
+  narrowed, not closed. A forged edit line can only make the robot look as if it edited
+  a real file.
+- **Two Aiders in one repository** share the history file, so each launcher reports both.
 - **Bound to Aider's wording.** If a release rewords `Applied edit to`, that kind of
   event silently stops. Nothing breaks; the robot gets quieter. The formats are pinned in
   the tests with the version they were read from.
