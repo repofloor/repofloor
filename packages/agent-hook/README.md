@@ -2,8 +2,9 @@
 
 Hook scripts that put your coding agent in the repository's office, as a robot at your
 desk. One file per agent, no dependencies. Today: **Claude Code**
-([`claude-code.mjs`](claude-code.mjs)) and **Codex CLI** ([`codex.mjs`](codex.mjs)).
-What follows describes the Claude Code hook; [Codex CLI](#codex-cli) lists what differs.
+([`claude-code.mjs`](claude-code.mjs)), **Codex CLI** ([`codex.mjs`](codex.mjs)) and
+**Gemini CLI** ([`gemini.mjs`](gemini.mjs)). What follows describes the Claude Code hook;
+[Codex CLI](#codex-cli) and [Gemini CLI](#gemini-cli) list what differs.
 
 The receiving end is `POST /agent/events` in [`apps/api`](../../apps/api/README.md#agents);
 the decisions behind it are in [ADR 0004](../../docs/adr/0004-agent-tokens.md).
@@ -93,6 +94,42 @@ line. Codex's hooks are shaped like Claude Code's, so the events, the bounds and
 
 Needs a Codex with hooks on (`codex features list` shows `hooks … true`; it is the
 default in current releases).
+
+## Gemini CLI
+
+The same thing for Gemini CLI, with `gemini.mjs` in the install line. Written against
+Gemini CLI 0.62 to 0.72, where hooks are on by default (`hooksConfig.enabled`). What
+differs:
+
+- **Where the hooks go.** As with Codex, a repository's `.gemini/settings.json` is shared
+  with everyone who clones it, so `install` adds the hooks to your own
+  `~/.gemini/settings.json` (`GEMINI_CLI_HOME` is honoured). The hook runs in every
+  project and sends only from the ones you have installed it for.
+- **That file is your whole Gemini CLI configuration.** Everything else in it is kept, but
+  it is rewritten as plain JSON. If it has comments, `install` refuses and leaves it
+  alone; add the four entries by hand, copying the command from another machine or from
+  `mergeHooks` in the script.
+- **Other names for the same events.** `AfterTool` is a tool call, `AfterAgent` is the
+  agent finishing its answer. `SessionStart` and `SessionEnd` are as elsewhere.
+- **No background mode.** Gemini CLI waits for every hook, so each tool call waits for
+  this one: a few tens of milliseconds normally, and at most 1.2 seconds when the server
+  does not answer.
+- **Trusted folders.** With Gemini CLI's folder trust on, hooks do not run in a folder
+  you have not trusted, yours included.
+- **It prints `{}`.** Gemini CLI reads a hook's stdout as JSON, so this hook's silence is
+  an empty object.
+- **The token** is under `gemini.projects` in `agent.json`.
+- **What leaves your machine:**
+
+| Tool | Target |
+|---|---|
+| `read_file`, `write_file`, `replace` | The path relative to the project. Outside the project, only the file's name. |
+| `list_directory` | The directory, likewise. |
+| `run_shell_command` | The program, a multiplexer's subcommand, never an argument. |
+| `grep_search` | The directory searched. Never the pattern. |
+| `glob` | The glob. |
+| `web_fetch` | The host of the first URL in the prompt. Nothing else of the prompt. |
+| anything else, MCP tools included | No target. |
 
 ## It never gets in the way
 

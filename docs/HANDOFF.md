@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI hook)._
+_Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `apps/api`, the Claude Code hook in `packages/agent-hook`, the agents page in `apps/web`, then the Codex CLI and Gemini CLI hooks)._
 
 ## Done (Phase 0)
 
@@ -276,6 +276,27 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   text in `tool_input.command` comes from the documentation, and whether `Bash` sends a string or
   argv was not observed (both are handled). One real session with `REPOFLOOR_DEBUG=1` settles it.
 
+## Done (Phase 3, fifth slice — the Gemini CLI hook)
+
+- `packages/agent-hook/gemini.mjs`, written from the documentation shipped with Gemini CLI 0.62 and
+  checked against the source at 0.72. Hooks are on by default (`hooksConfig.enabled`).
+- Gemini CLI calls the events `AfterTool` and `AfterAgent`. `fromGemini` renames them and the copied
+  `eventFor` does the rest, so the event-building code is still one function in three files.
+- **Installed into the user's `~/.gemini/settings.json`**, for the reason the Codex hook goes into
+  `~/.codex`: the project file is shared. That file is the user's whole configuration, so `install`
+  reads it before writing anything and refuses, touching nothing, when it is not plain JSON.
+- **Three things Gemini CLI does differently, each handled:** it reads a hook's stdout as JSON (the
+  hook prints `{}`), it runs hooks in a sanitized environment (the installed copy finds `agent.json`
+  beside itself instead of trusting `XDG_CONFIG_HOME`), and timeouts are milliseconds.
+- **It has no background mode**, so every tool call waits for the hook: normally a Node start-up and
+  one local request, 1.2 s at worst. If that proves annoying the hook can hand the request to a
+  detached child; not done, because nobody has felt it yet.
+- Tool calls have no id in Gemini CLI's hook input, so every `seq` is invented and a retried hook is
+  not deduplicated. Harmless: the reducer is idempotent about an agent "using a tool".
+- **Not run inside a real Gemini CLI session.** The argument names in `targetFor` come from the
+  tool definitions; older model families may use `path` where newer ones use `dir_path` (both read).
+  Whether user-level hooks are really skipped in an untrusted folder was read from the code, not seen.
+
 ## Found by running it (2D-3 follow-up)
 
 - **The Dockerfiles did not know about `packages/collect`.** CI ran `pnpm build` over the workspace and
@@ -361,7 +382,7 @@ and each sub-phase there is lettered (A1, A2, …). This list says only where we
    deliberately *not* in this queue — those are the `good first issue` set, left for contributors.
    Take one only if it ages without a taker.
 5. **Phase 3 — agents** is under way. The receiving end is done (tokens, `POST /agent/events`).
-   So are the Claude Code and Codex CLI hooks and the agents page in `apps/web`. Next: run the whole
+   So are the Claude Code, Codex CLI and Gemini CLI hooks and the agents page in `apps/web`. Next: run the whole
    path once on a real stack, with each agent (mint in the page, install the hook, see the robot).
    Then the remaining adapters. Each is one more file in `packages/agent-hook`, an entry in `HOOKS`
    and a `hook: true` in `apps/web/src/agents.ts`, a case in the api's contract test, and the

@@ -15,6 +15,8 @@ import { parseAgentEvent } from "../src/agent.ts";
 import { eventFor } from "../../../packages/agent-hook/claude-code.mjs";
 // @ts-ignore -- as above
 import { eventFor as codexEventFor } from "../../../packages/agent-hook/codex.mjs";
+// @ts-ignore -- as above
+import { eventFor as geminiEventFor, fromGemini } from "../../../packages/agent-hook/gemini.mjs";
 
 const base = { session_id: "0b82f04c-8e18-45d5-884a-20ccb5916e78", cwd: "/work/repo" };
 
@@ -68,6 +70,33 @@ const codexInputs = [
 test("everything the Codex hook sends is an event the API accepts as it is", () => {
   for (const input of codexInputs) {
     const body = codexEventFor(input, { root: "/work/repo" });
+    assert.ok(body, input.hook_event_name);
+    const parsed = parseAgentEvent(body);
+    assert.equal(parsed.ok, true, JSON.stringify(body));
+    if (parsed.ok) assert.deepEqual({ ...parsed.input }, body);
+  }
+});
+
+const geminiBase = {
+  session_id: "2f87518d-52cb-48e8-9066-ea9e8feb0994",
+  transcript_path: "/home/alice/.gemini/tmp/x/chats/session.json",
+  cwd: "/work/repo",
+  timestamp: "2026-12-06T10:00:00.000Z",
+};
+
+const geminiInputs = [
+  { ...geminiBase, hook_event_name: "SessionStart", source: "startup" },
+  { ...geminiBase, hook_event_name: "AfterAgent", prompt: "p", prompt_response: "r", stop_hook_active: false },
+  { ...geminiBase, hook_event_name: "SessionEnd", reason: "exit" },
+  // Gemini CLI gives a tool call no id: the hook has to invent one the API will take.
+  { ...geminiBase, hook_event_name: "AfterTool", tool_name: "run_shell_command", tool_input: { command: "pnpm test" }, tool_response: {} },
+  { ...geminiBase, hook_event_name: "AfterTool", tool_name: "read_file", tool_input: { file_path: `/work/repo/${"d/".repeat(300)}f` }, tool_response: {} },
+  { ...geminiBase, hook_event_name: "AfterTool", tool_name: "mcp_some_server_some_tool", tool_input: { anything: 1 }, tool_response: {} },
+];
+
+test("everything the Gemini CLI hook sends is an event the API accepts as it is", () => {
+  for (const input of geminiInputs) {
+    const body = geminiEventFor(fromGemini(input), { root: "/work/repo" });
     assert.ok(body, input.hook_event_name);
     const parsed = parseAgentEvent(body);
     assert.equal(parsed.ok, true, JSON.stringify(body));
