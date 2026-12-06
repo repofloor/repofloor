@@ -11,7 +11,7 @@ import { ApiError } from "./api.js";
 export const PROVIDERS = [
   { id: "claude-code", label: "Claude Code", hook: true },
   { id: "codex", label: "Codex CLI", hook: true },
-  { id: "gemini-cli", label: "Gemini CLI", hook: false },
+  { id: "gemini-cli", label: "Gemini CLI", hook: true },
   { id: "copilot", label: "Copilot", hook: false },
   { id: "cursor", label: "Cursor", hook: false },
   { id: "aider", label: "Aider", hook: false },
@@ -36,6 +36,11 @@ export const HOOKS: Record<string, { file: string; body: string; after?: string 
     file: "codex.mjs",
     body: "Run this in the repository. It adds a hook to your own ~/.codex/hooks.json, which reports from the repositories you connect and stays silent everywhere else. The token is kept in your home directory, not in the project.",
     after: "Then open Codex, run /hooks and approve the new entries. Codex does not run a hook until you have told it to trust it.",
+  },
+  "gemini-cli": {
+    file: "gemini.mjs",
+    body: "Run this in the repository. It adds a hook to your own ~/.gemini/settings.json, which reports from the repositories you connect and stays silent everywhere else. The token is kept in your home directory, not in the project.",
+    after: "Gemini CLI runs hooks only in folders it trusts, and waits for each one: if this server cannot be reached, a tool call takes about a second longer.",
   },
 };
 
