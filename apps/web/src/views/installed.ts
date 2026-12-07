@@ -71,7 +71,9 @@ export function renderInstalled(ctx: ViewContext): View {
                   body:
                     "The App is installed. To see a private office you also have to sign in, so that " +
                     "Repofloor can ask GitHub whether your account may read it.",
-                  action: { label: "Sign in with GitHub", href: signInPath(routePath({ kind: "home" })), external: true },
+                  action: ctx.signIn
+                    ? { label: "Sign in with GitHub", href: signInPath(routePath({ kind: "home" })), external: true }
+                    : undefined,
                 }),
           );
         }
@@ -79,7 +81,7 @@ export function renderInstalled(ctx: ViewContext): View {
       },
       (err: unknown) => {
         if (cancelled) return;
-        const node = failure(err, { returnTo: ctx.returnTo, what: "Your offices" });
+        const node = failure(err, { returnTo: ctx.returnTo, signIn: ctx.signIn, what: "Your offices" });
         onRetry(node, load);
         ctx.mount.replaceChildren(head(), node);
       },

@@ -84,7 +84,7 @@ The whole of Full mode, in one command:
 
 ```bash
 WEBHOOK_SECRET=dev-secret docker compose up --build   # then open http://localhost:8080
-WEBHOOK_SECRET=dev-secret pnpm smoke                  # 17 checks against the running stack
+WEBHOOK_SECRET=dev-secret pnpm smoke                  # 18 checks against the running stack
 ```
 
 Pointing it at a real GitHub App takes about ten minutes and is written up, including the

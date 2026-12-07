@@ -129,7 +129,7 @@ export function renderOffice(ctx: ViewContext, owner: string, repo: string): Vie
         if (disposed) return;
         // No floor to show, so the canvas, the strip and the "drag to pan" line all go:
         // a dark empty box with instructions for using it is a worse answer than none.
-        const node = failure(err, { returnTo: ctx.returnTo, what });
+        const node = failure(err, { returnTo: ctx.returnTo, signIn: ctx.signIn, what });
         onRetry(node, load);
         frame.blurb.textContent = "This office could not be loaded.";
         frame.body.className = "floor__body floor__body--alone";

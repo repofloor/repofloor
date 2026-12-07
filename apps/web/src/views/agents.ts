@@ -14,7 +14,7 @@
 import { ApiError, type AgentTokenSummary, type MintedAgentToken, type OfficeSummary } from "../api.js";
 import { AGENT_NAME, HOOKS, PROVIDERS, dateText, hookAccepts, installCommands, mintFailureText } from "../agents.js";
 import { el } from "../dom.js";
-import { signInPath } from "../endpoints.js";
+import { NO_SIGN_IN, signInPath } from "../endpoints.js";
 import { officePagePath } from "../route.js";
 import { header, type View, type ViewContext } from "./buildings.js";
 import { empty, failure, onRetry, skeleton } from "./states.js";
@@ -31,6 +31,11 @@ export function renderAgents(ctx: ViewContext): View {
       cancelled = true;
     },
   };
+
+  if (!ctx.viewer && !ctx.signIn) {
+    ctx.mount.replaceChildren(head(), empty({ title: "Agents are not switched on here", body: `An agent belongs to a signed-in person. ${NO_SIGN_IN}` }));
+    return view;
+  }
 
   if (!ctx.viewer) {
     ctx.mount.replaceChildren(
@@ -91,7 +96,7 @@ export function renderAgents(ctx: ViewContext): View {
           );
           return;
         }
-        const node = failure(err, { returnTo: ctx.returnTo, what: "Your agent tokens" });
+        const node = failure(err, { returnTo: ctx.returnTo, signIn: ctx.signIn, what: "Your agent tokens" });
         onRetry(node, load);
         ctx.mount.replaceChildren(head(), node);
       },

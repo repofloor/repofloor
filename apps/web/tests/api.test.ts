@@ -48,6 +48,17 @@ test("sign-in not being configured is not an error either", async () => {
   assert.equal(await new ApiClient({ fetchImpl }).viewer(), null);
 });
 
+test("a session says whether a sign-in link is worth offering", async () => {
+  const anonymous = stubFetch({ "/auth/me": () => respond(401, { error: "unauthenticated" }) });
+  assert.deepEqual(await new ApiClient({ fetchImpl: anonymous.fetchImpl }).session(), { viewer: null, signIn: true });
+
+  const off = stubFetch({ "/auth/me": () => respond(501, { error: "sign_in_not_configured" }) });
+  assert.deepEqual(await new ApiClient({ fetchImpl: off.fetchImpl }).session(), { viewer: null, signIn: false });
+
+  const down = stubFetch({ "/auth/me": () => respond(503, { error: "unavailable" }) });
+  await assert.rejects(new ApiClient({ fetchImpl: down.fetchImpl }).session());
+});
+
 test("a viewer comes back as the api states it", async () => {
   const { fetchImpl } = stubFetch({
     "/auth/me": () => respond(200, { login: "ali", id: 1, expiresAt: "2026-10-15T22:00:00.000Z" }),

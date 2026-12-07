@@ -352,3 +352,79 @@ test("an event Cursor sends through Claude Code's settings is not Claude Code's 
   assert.equal(isFromCursor({ hook_event_name: "PostToolUse", cursor_version: "1.7.2", conversation_id: "c1" }), true);
   assert.equal(isFromCursor({ hook_event_name: "PostToolUse", session_id: "s1", tool_name: "Bash" }), false);
 });
+
+// The shape Claude Code 2.1.337 really sends, from a headless session on 2026-12-06:
+// the keys and their nesting are as captured, the ids, paths and texts are made up. It
+// carries far more than the documented fields — the tool's whole response, the last
+// assistant message — and none of that may reach the body.
+test("a real Claude Code session's input becomes the same small events", () => {
+  const session = "11111111-2222-4333-8444-555555555555";
+  const common = {
+    session_id: session,
+    transcript_path: `/home/someone/.claude/projects/x/${session}.jsonl`,
+    cwd: ROOT,
+    scratchpad_dir: "/tmp/claude/scratch",
+  };
+  const turn = { ...common, prompt_id: "p1", permission_mode: "default", effort: { level: "medium" } };
+  const unique = () => "u";
+  const options = { root: ROOT, unique };
+
+  assert.deepEqual(eventFor({ ...common, hook_event_name: "SessionStart", source: "startup" }, options), {
+    type: "session",
+    session,
+    seq: "start-u",
+    phase: "start",
+  });
+  assert.deepEqual(
+    eventFor(
+      {
+        ...turn,
+        hook_event_name: "PostToolUse",
+        tool_name: "Bash",
+        tool_input: { command: "git status --short", description: "SECRET description" },
+        tool_response: { stdout: "SECRET output", stderr: "", interrupted: false, isImage: false, noOutputExpected: false },
+        tool_use_id: "toolu_01AAAAAAAAAAAAAAAAAAAAAA",
+        duration_ms: 98,
+      },
+      options,
+    ),
+    { type: "tool_call", session, seq: "toolu_01AAAAAAAAAAAAAAAAAAAAAA", tool: "Bash", target: "git status" },
+  );
+  // Claude Code names the project directory itself for a search of everything, and
+  // what is sent then is that directory's own name.
+  assert.deepEqual(
+    eventFor(
+      {
+        ...turn,
+        hook_event_name: "PostToolUse",
+        tool_name: "Grep",
+        tool_input: { pattern: "SECRET pattern", path: ROOT, output_mode: "content", "-n": true },
+        tool_response: { mode: "content", numFiles: 0, filenames: [], content: "SECRET match", numLines: 1, totalLines: 1 },
+        tool_use_id: "toolu_01BBBBBBBBBBBBBBBBBBBBBB",
+        duration_ms: 27,
+      },
+      options,
+    ),
+    { type: "tool_call", session, seq: "toolu_01BBBBBBBBBBBBBBBBBBBBBB", tool: "Grep", target: "repofloor" },
+  );
+  assert.deepEqual(
+    eventFor(
+      {
+        ...turn,
+        hook_event_name: "Stop",
+        stop_hook_active: false,
+        last_assistant_message: "SECRET answer",
+        background_tasks: [],
+        session_crons: [],
+      },
+      options,
+    ),
+    { type: "session", session, seq: "end-u", phase: "end" },
+  );
+  assert.deepEqual(eventFor({ ...common, prompt_id: "p1", hook_event_name: "SessionEnd", reason: "other" }, options), {
+    type: "session",
+    session,
+    seq: "end-u",
+    phase: "end",
+  });
+});

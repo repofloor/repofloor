@@ -7,7 +7,7 @@
  */
 
 import { el } from "../dom.js";
-import { signInPath } from "../endpoints.js";
+import { NO_SIGN_IN, signInPath } from "../endpoints.js";
 import { routePath } from "../route.js";
 import { header, officeCard, partialNotice, type View, type ViewContext } from "./buildings.js";
 import { empty, failure, onRetry, skeleton } from "./states.js";
@@ -42,13 +42,13 @@ export function renderBuilding(ctx: ViewContext, owner: string): View {
             el("ul", { class: "cards" }, ...here.sort((a, b) => a.name.localeCompare(b.name)).map(officeCard)),
           );
         } else {
-          nodes.push(ctx.viewer ? emptyForViewer(owner, ctx.viewer.login) : emptyForStranger(owner, ctx.returnTo));
+          nodes.push(ctx.viewer ? emptyForViewer(owner, ctx.viewer.login) : emptyForStranger(owner, ctx));
         }
         ctx.mount.replaceChildren(...nodes);
       },
       (err: unknown) => {
         if (cancelled) return;
-        const node = failure(err, { returnTo: ctx.returnTo, what: `The offices in ${owner}` });
+        const node = failure(err, { returnTo: ctx.returnTo, signIn: ctx.signIn, what: `The offices in ${owner}` });
         onRetry(node, load);
         ctx.mount.replaceChildren(head(), node);
       },
@@ -74,7 +74,8 @@ function emptyForViewer(owner: string, login: string): HTMLElement {
   });
 }
 
-function emptyForStranger(owner: string, returnTo: string): HTMLElement {
+function emptyForStranger(owner: string, { returnTo, signIn }: ViewContext): HTMLElement {
+  if (!signIn) return empty({ title: `Nothing public in ${owner}`, body: `There is no public office here. ${NO_SIGN_IN}` });
   return empty({
     title: `Nothing public in ${owner}`,
     body:

@@ -8,7 +8,7 @@
 
 import { ApiError, type FailureKind } from "../api.js";
 import { el } from "../dom.js";
-import { signInPath } from "../endpoints.js";
+import { NO_SIGN_IN, signInPath } from "../endpoints.js";
 
 /** Reserved-height placeholder rows, so nothing moves when the answer arrives. */
 export function skeleton(rows = 3): HTMLElement {
@@ -56,22 +56,25 @@ export function empty(options: EmptyOptions): HTMLElement {
  * either, and the honest text says both and offers the one action that can change the
  * answer: sign in.
  */
-export function failure(error: unknown, context: { returnTo: string; what: string }): HTMLElement {
+export function failure(error: unknown, context: { returnTo: string; what: string; signIn: boolean }): HTMLElement {
   const kind: FailureKind = error instanceof ApiError ? error.kind : "unavailable";
   const text = MESSAGES[kind];
+  const wantsSignIn = kind === "unauthenticated" || kind === "not_found";
   return el(
     "div",
     { class: "state state--error", role: "alert" },
     el("h2", { class: "state__title", text: text.title }),
     el("p", { class: "state__body", text: text.body(context.what) }),
-    kind === "unauthenticated" || kind === "not_found"
+    !wantsSignIn
+      ? el("button", { class: "button button--primary", type: "button", "data-retry": true }, "Try again")
+      : context.signIn
       ? el(
           "a",
           { class: "button button--primary", href: signInPath(context.returnTo), "data-external": true },
           "Sign in with GitHub",
         )
-      : el("button", { class: "button button--primary", type: "button", "data-retry": true }, "Try again"),
-    el("p", { class: "state__hint", text: text.hint }),
+      : null,
+    el("p", { class: "state__hint", text: wantsSignIn && !context.signIn ? NO_SIGN_IN : text.hint }),
   );
 }
 

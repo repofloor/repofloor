@@ -10,13 +10,15 @@
 
 import type { ApiClient, OfficeListing, OfficeSummary, Viewer } from "../api.js";
 import { ago, el } from "../dom.js";
-import { signInPath } from "../endpoints.js";
+import { NO_SIGN_IN, signInPath } from "../endpoints.js";
 import { officePagePath, routePath } from "../route.js";
 import { empty, failure, onRetry, skeleton } from "./states.js";
 
 export interface ViewContext {
   api: ApiClient;
   viewer: Viewer | null;
+  /** False when this server cannot sign anyone in; no sign-in link is offered then. */
+  signIn: boolean;
   mount: HTMLElement;
   /** Where sign-in should send the browser back to. */
   returnTo: string;
@@ -40,7 +42,7 @@ export function renderBuildings(ctx: ViewContext): View {
       },
       (err: unknown) => {
         if (cancelled) return;
-        const node = failure(err, { returnTo: ctx.returnTo, what: "The list of buildings" });
+        const node = failure(err, { returnTo: ctx.returnTo, signIn: ctx.signIn, what: "The list of buildings" });
         onRetry(node, load);
         ctx.mount.replaceChildren(header("Buildings", BLURB), node);
       },
@@ -60,7 +62,7 @@ function body(listing: OfficeListing, ctx: ViewContext): Node[] {
   if (listing.partial) nodes.push(partialNotice());
 
   if (listing.offices.length === 0) {
-    nodes.push(ctx.viewer ? nothingYet(ctx.viewer.login) : nothingPublic(ctx.returnTo));
+    nodes.push(ctx.viewer ? nothingYet(ctx.viewer.login) : nothingPublic(ctx));
     return nodes;
   }
 
@@ -99,7 +101,8 @@ function nothingYet(login: string): HTMLElement {
   });
 }
 
-function nothingPublic(returnTo: string): HTMLElement {
+function nothingPublic({ returnTo, signIn }: ViewContext): HTMLElement {
+  if (!signIn) return empty({ title: "Nothing public to show", body: `There is no public office here. ${NO_SIGN_IN}` });
   return empty({
     title: "Nothing public to show",
     body:
