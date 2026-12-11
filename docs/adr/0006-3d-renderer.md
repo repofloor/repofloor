@@ -63,7 +63,9 @@ of Lite, of `apps/web`, or of any image.
 - three.js is about 178 kB gzipped in the demo (the Pixi demo is about 177 kB), and it
   stays out of the Lite bundle for as long as the 3D office is not offered there.
 - **Not decided here:** whether 3D becomes a view the user can switch to, the default,
-  or stays a demo; and how characters are made, which fixes how many models there are
-  and what their clips are called. Both are the maintainer's.
+  or stays a demo. That is the maintainer's.
+- **Decided the same day:** characters will be generated with an AI model generator.
+  The generator is not chosen; what its output has to be checked for is in
+  `docs/CHARACTERS.md`.
 - **Not verified:** a real exported character. The rigged kit has only met a model
   built in a test.

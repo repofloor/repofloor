@@ -56,6 +56,27 @@ refused. Humans get the model; robots stay procedural.
 project to redistribute it. The default office has to work with no asset files at all
 (rule 5), so a character is always an addition and never a requirement.
 
+## Where the characters will come from
+
+Decided 2026-12-12: **characters are generated with an AI model generator**, not
+modelled by hand. Which generator is not chosen yet, and three things about its output
+decide how much of this page holds as written. Check them on the first file:
+
+1. **One file, or one file per animation?** `riggedKit` takes one `scene` and a list of
+   clips. Clips from other files of the *same rig* can be appended to that list — bone
+   names are what a clip is matched by — but the demo's `?character=` loads one file.
+2. **What the clips are called.** Generators name them their own way ("Walking",
+   "Armature|mixamo.com|Layer0"). That is what the kit's `clips` option is for; once a
+   generator is chosen, its names belong here as the default map.
+3. **Does `walk` move the model forward?** The office moves a walking character
+   itself, so a clip with root motion makes it slide ahead and snap back. It has to be
+   exported in place, or the root track dropped on load.
+
+Also expect: no seated clips at all from a stock animation set (everything then falls
+back to `idle`, standing on the chair), one baked texture instead of materials named
+`skin` or `shirt` (so no per-actor colours), and a licence to read before a generated
+file is committed.
+
 ## What is not there yet
 
 - Only one model for every human. Several models, chosen per actor, is a kit that
