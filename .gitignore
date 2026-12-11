@@ -2,6 +2,8 @@ node_modules/
 dist/
 # the action bundle must be committed so `uses: repofloor/repofloor/apps/lite-action@main` works
 !apps/lite-action/dist/
+# the 3D prototype's page is committed too: the Pages workflow copies it and builds nothing
+!apps/demo3d/dist/
 apps/lite-action/dist/*.map
 apps/lite-action/dist/*.d.ts
 apps/lite-action/dist/collect.js

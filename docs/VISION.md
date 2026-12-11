@@ -148,7 +148,9 @@ explains *why*; the doc explains *what*. Append, don't rewrite.
   what made it possible. Characters sit behind a small contract with a procedural default, so rule 5 still holds and
   a rigged model is an addition. Top-down pixel art stays the settled look; whether 3D becomes a switchable view or
   more is not decided. Characters will be generated with an AI model generator (decided the same day); which one
-  is open, and `docs/CHARACTERS.md` lists what its output has to be checked for.
+  is open, and `docs/CHARACTERS.md` lists what its output has to be checked for. Published the same day at `/3d/` on
+  this repository's own Pages site, showing this repository; the Lite action is unchanged, so other repositories do
+  not get it yet.
 
 ## Open questions (for the next conversation)
 

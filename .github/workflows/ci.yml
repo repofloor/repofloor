@@ -24,6 +24,11 @@ jobs:
         run: |
           git diff --exit-code -- apps/lite-action/dist || {
             echo "::error::apps/lite-action/dist is stale. Run 'pnpm build' and commit the result."; exit 1; }
+      - name: Ensure the 3D prototype's page is committed and fresh
+        run: |
+          git add -N apps/demo3d/dist
+          git diff --exit-code -- apps/demo3d/dist || {
+            echo "::error::apps/demo3d/dist is stale. Run 'pnpm build' and commit the result."; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
           name: demo-site

@@ -40,6 +40,10 @@ It ships in two flavours that share the **same engine**:
 - **Full** — self-hosted. Sign in with GitHub, see every repo you can read as an office, live presence over a WebSocket, and a periodic resync that repairs whatever the webhook stream missed. *Built and running end to end — `docker compose up` brings up Postgres, the API, the realtime fan-out and the web UI behind one origin. Not hosted anywhere yet, so for now you run it yourself; see [docs/OPERATIONS.md](docs/OPERATIONS.md).*
 
 This repository dogfoods itself: **[visit our office →](https://repofloor.github.io/repofloor/)**
+
+There is also a **3D prototype** of the same office: [this repository in 3D](https://repofloor.github.io/repofloor/3d/), or [with a simulated team](https://repofloor.github.io/repofloor/3d/?sim) if nobody is in. It is a prototype and not part of Lite yet ([ADR 0006](docs/adr/0006-3d-renderer.md)).
+
+![The 3D prototype](docs/assets/office3d-closeup.jpg)
 Drag to pan, scroll or use the **+ / −** buttons to zoom, double-click to fit the whole floor.
 
 ## Add the Lite office to your repo (2 minutes)
@@ -97,7 +101,9 @@ packages/protocol    Event & state schema — the contract everything speaks    
 packages/reducer     GitHub/agent events → OfficeState, pure & deterministic     (shared by Lite and Full)
 packages/collect     GitHub REST → events → snapshot. One implementation, used by Lite and by Full's resync
 packages/engine      Pixi.js renderer: a floor plan with walls, doorways, rooms and the people in them
+packages/engine3d    PROTOTYPE: the same office in 3D (three.js), characters behind a contract → docs/CHARACTERS.md
 apps/demo            The engine running on a simulated event stream; also the static page Lite publishes
+apps/demo3d          The 3D prototype's page; published at /3d/ on this repository's office
 apps/lite-action     GitHub Action: REST snapshot → office-state.json + static page
 apps/api             GitHub App webhooks, snapshots, sign-in                     → docs/ARCHITECTURE.md
 apps/realtime        WebSocket fan-out per office, presence                      → docs/adr/0002-realtime-transport.md
