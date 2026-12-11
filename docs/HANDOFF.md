@@ -339,6 +339,37 @@ _Last updated: 2026-12-06 (Phase 3: agent tokens and `POST /agent/events` in `ap
   test uses a stand-in script. Unseen in particular: Ctrl-C with the real program on a real terminal,
   and Windows, where signals and the `aider` launcher script (`aider.exe`/`.cmd`) differ.
 
+## Prototype (2026-12-12 — a 3D office)
+
+Not a phase of the roadmap: asked for directly, and built beside what is shipped. [ADR 0006](adr/0006-3d-renderer.md).
+
+- **`packages/engine3d`**: `Office3DRenderer`, the same shape as `OfficeRenderer`, on three.js. Floor,
+  glass-walled rooms, desks with a lit screen per working actor, chairs, room furniture, the wall board
+  and the CI lamp, all boxes in two instanced meshes. Orbit camera, labels that keep their size on
+  screen, tooltips, click-through, confetti on a merge, the lamp flashing on a CI failure.
+- **Characters behind a contract** (`CharacterKit`): `proceduralKit` (jointed boxes; robots look like
+  robots) and `riggedKit` (a rigged model and its clips). Eight poses, chosen from the status by one
+  pure function. [`docs/CHARACTERS.md`](CHARACTERS.md) says what a model has to bring.
+- **`apps/demo3d`**: the prototype on the demo's simulator, `pnpm --filter @repofloor/demo3d dev`.
+- **Shared with the flat renderer, by moving rather than copying:** who sits where is now
+  `packages/engine/src/seating.ts`, pure and tested, and the flat renderer calls it. The engine exports
+  its pure modules by subpath so the 3D bundle carries no Pixi (checked: none in `apps/demo3d/dist`).
+- Measured: the 3D demo is 694 kB, 178 kB gzipped, in one chunk; the flat demo's chunks total about
+  177 kB gzipped.
+- **Found by running it:** characters were made and thrown away at once. A kit that answers
+  synchronously was asked before its actor was registered, and the "did the actor leave while the model
+  loaded?" check took that for a departure. The actor is registered first now.
+- **Not done, not verified:**
+  - **No real exported character has been loaded.** `riggedKit` is tested with a two-bone skinned box
+    built in code; the `?character=` path of the demo has not been opened with a file.
+  - Seen in the app's browser pane only, which was hidden and so animated slowly: the poses were looked
+    at in screenshots, not watched moving. Not tried on a phone or with touch.
+  - The renderer class itself (camera, pointer, labels) has no test; what is tested is everything that
+    runs without a browser.
+  - Not offered in `apps/web` or Lite. No rooms' name plates, no emoji, no agent tool bubbles yet —
+    the flat renderer has those.
+  - Walking avoids walls but not furniture.
+
 ## Found by running the agent flow (2026-12-06)
 
 What was run, and what was not. The compose stack was built and started locally **without** a GitHub

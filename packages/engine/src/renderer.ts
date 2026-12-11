@@ -2,7 +2,8 @@ import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
 import type { OfficeEvent, OfficeState, ActorState } from "@repofloor/protocol";
 import { cellAt, computeLayout, TILE, type Layout } from "./layout.js";
 import { Avatar } from "./avatar.js";
-import { PALETTE, hash } from "./palette.js";
+import { PALETTE } from "./palette.js";
+import { resolveTargets } from "./seating.js";
 
 export interface OfficeRendererOptions {
   /** Pixel scale (2 = chunky pixel art). */
@@ -138,7 +139,7 @@ export class OfficeRenderer {
     }
     const layout = this.layout!;
     const seen = new Set<string>();
-    const targets = this.resolveTargets(state, layout);
+    const targets = resolveTargets(state, layout, this.epoch());
     for (const a of state.actors) {
       seen.add(a.actor.id);
       let av = this.avatars.get(a.actor.id);
@@ -196,59 +197,9 @@ export class OfficeRenderer {
 
   // ───────────────────────────────────────────────────────────────────────────
 
-  /**
-   * One tile per actor. Desks and room seats are unique by construction, but the
-   * lounge and the door are not — with a big team everyone used to pile onto the
-   * same tile and their name labels became unreadable.
-   */
-  private resolveTargets(state: OfficeState, layout: Layout): Map<string, { tx: number; ty: number }> {
-    const out = new Map<string, { tx: number; ty: number }>();
-    const taken = new Set<string>();
-    for (const a of state.actors) {
-      let t = this.targetFor(a, layout);
-      for (let i = 1; taken.has(`${t.tx},${t.ty}`) && i <= 12; i++) {
-        // Deterministic nudge: right, left, right… then down a row. Two tiles at a
-        // time, because an avatar is nearly a tile wide and a one-tile nudge leaves
-        // the two of them still on top of each other — which looked like a seating
-        // bug rather than like the collision it is.
-        const dx = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2;
-        const tx = clamp(t.tx + dx, 1, layout.cols - 2);
-        const ty = clamp(t.ty + (i > 6 ? 1 : 0), 1, layout.rows - 2);
-        t = { tx, ty };
-      }
-      taken.add(`${t.tx},${t.ty}`);
-      out.set(a.actor.id, t);
-    }
-    return out;
-  }
-
-  /** Spread loungers across the lounge by a stable index instead of a hash. */
-  private loungeSpot(a: ActorState, layout: Layout): { tx: number; ty: number } {
-    const ids = (this.state?.actors ?? []).map((x) => x.actor.id).sort();
-    const i = Math.max(0, ids.indexOf(a.actor.id));
-    const l = layout.lounge;
-    return { tx: l.tx + (i % l.tw), ty: l.ty + (Math.floor(i / l.tw) % Math.max(1, l.th)) };
-  }
-
-  private targetFor(a: ActorState, layout: Layout): { tx: number; ty: number } {
-    if (a.roomId) {
-      const box = layout.rooms.find((r) => r.room.id === a.roomId);
-      if (box) {
-        // seat by index among the room's occupants, so two people never share a chair
-        const occupants = (this.state?.actors ?? []).filter((x) => x.roomId === a.roomId).map((x) => x.actor.id).sort();
-        const idx = Math.max(0, occupants.indexOf(a.actor.id));
-        return box.seats[idx % box.seats.length]!;
-      }
-    }
-    const desk = layout.desks.find((d) => d.actorId === a.actor.id);
-    if (desk) {
-      if (a.status === "idle" && hash(a.actor.id + Math.floor(this.t / 20)) % 3 === 0) {
-        // idle people occasionally hang out in the lounge
-        return this.loungeSpot(a, layout);
-      }
-      return { tx: desk.tx, ty: desk.ty };
-    }
-    return this.loungeSpot(a, layout);
+  /** Changes three times a minute: how often idle people reconsider the lounge. */
+  private epoch(): number {
+    return Math.floor(this.t / 20);
   }
 
   private drawStatic(state: OfficeState, layout: Layout) {
@@ -625,7 +576,7 @@ export class OfficeRenderer {
     this.wanderTimer += dt;
     if (this.wanderTimer > 4 && this.state && this.layout) {
       this.wanderTimer = 0;
-      const targets = this.resolveTargets(this.state, this.layout);
+      const targets = resolveTargets(this.state, this.layout, this.epoch());
       for (const a of this.state.actors) {
         const av = this.avatars.get(a.actor.id);
         if (av && !av.walking && a.status !== "offline") {

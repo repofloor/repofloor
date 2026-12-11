@@ -1,0 +1,33 @@
+{
+  "name": "@repofloor/engine3d",
+  "version": "0.1.0",
+  "description": "Three.js office renderer: the same OfficeState as a 3D office, with replaceable characters",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --import tsx tests/*.test.ts"
+  },
+  "dependencies": {
+    "@repofloor/engine": "workspace:*",
+    "@repofloor/protocol": "workspace:*",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "tsx": "^4.19.0"
+  }
+}

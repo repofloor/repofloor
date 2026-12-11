@@ -4,8 +4,22 @@
     {
       "name": "demo",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@repofloor/demo", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@repofloor/demo",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "demo3d",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@repofloor/demo3d",
+        "dev"
+      ],
+      "port": 5183
     }
   ]
 }
