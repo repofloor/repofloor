@@ -142,6 +142,14 @@ explains *why*; the doc explains *what*. Append, don't rewrite.
   so the promise becomes "read and not sent" instead of "never given"; it is held by one function and a test with a
   secret in every place a secret could be.
 
+- **2026-12-12 · A second renderer in 3D, as a prototype** (`docs/adr/0006-3d-renderer.md`). Asked for by the
+  maintainer: a full 3D office, with characters that will be made for it. It is a renderer beside the flat one, not
+  instead of it — same `OfficeState`, same floor plan, same seating (now one pure function both call), so rule 1 is
+  what made it possible. Characters sit behind a small contract with a procedural default, so rule 5 still holds and
+  a rigged model is an addition. Top-down pixel art stays the settled look; whether 3D becomes a switchable view or
+  more is not decided. Characters will be generated with an AI model generator (decided the same day); which one
+  is open, and `docs/CHARACTERS.md` lists what its output has to be checked for.
+
 ## Open questions (for the next conversation)
 
 - ~~Visual style: pixel-art (current) was chosen implicitly by the prototype; isometric/modern was offered and not decided.~~

@@ -117,6 +117,7 @@ time. Rule 6, and ADR 0003 decision 1.
 - [ ] Walk-to-talk: proximity bubbles on the floor
 
 ## Later / ideas
+- 3D office: a prototype exists (`packages/engine3d`, `apps/demo3d`, [ADR 0006](adr/0006-3d-renderer.md)). Open: a real rigged character, several models, and whether it becomes a view in `apps/web`
 - Multi-building campus view for orgs with many repos ("active repos" filter)
 - Office themes (startup loft, space station, Ottoman han…)
 - Sound: keyboard clatter, merge jingle (opt-in)

@@ -15,6 +15,7 @@ Decisions that need their reasoning kept get an ADR in `docs/adr/NNNN-slug.md` (
 pnpm install                 # Node >= 20, pnpm >= 9
 pnpm build                   # packages → demo → lite-action bundle (order matters)
 pnpm dev                     # demo with simulated team, http://localhost:5173
+pnpm --filter @repofloor/demo3d dev   # the 3D prototype, http://localhost:5183
 pnpm test                    # node --test via tsx (protocol, reducer, lite-action, api)
 pnpm typecheck
 pnpm smoke                   # 18 checks against a RUNNING compose stack (docker compose up first)
@@ -38,7 +39,14 @@ packages/agent-hook Hook scripts that send agent events to apps/api. Each (claud
                     aider.mjs is a launcher, not a hook (ADR 0005): Aider has none, so it tails Aider's chat history.
 packages/engine     Pixi.js v8 renderer. OfficeRenderer.mount/setState/applyEffect. Procedural pixel art.
                     layout.ts is a floor-plan generator (cell grid: wall/door/corridor/open/room) and is tested.
+                    seating.ts decides who sits where; pure, tested, and shared with engine3d.
+packages/engine3d   PROTOTYPE (ADR 0006). Three.js renderer with the same shape as OfficeRenderer. Reuses the engine's
+                    plan and seating through subpath imports (@repofloor/engine/layout, /palette, /seating) — never
+                    the package root, which would pull Pixi in. Characters come from a CharacterKit: proceduralKit
+                    (boxes, default) or riggedKit (a glTF's { scene, animations }). docs/CHARACTERS.md is the contract.
 apps/demo           Vite app; simulator.ts fakes a team + 2 agents. Also the static page Lite publishes.
+apps/demo3d         The 3D prototype on the demo's simulator (port 5183). Not part of Lite; its dist is not committed.
+                    `?character=/x.glb` tries a rigged model.
 apps/lite-action    GitHub Action. main.ts over @repofloor/collect. dist/index.js IS COMMITTED (esbuild inlines the
                     workspace packages, so nothing resolves @repofloor/* on the runner).
 apps/api            GitHub App webhook receiver (Full mode). Signature check → githubToEvents → reduce → GET /office/:owner/:repo.
