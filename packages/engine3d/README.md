@@ -41,4 +41,4 @@ What a model has to bring is in [docs/CHARACTERS.md](../../docs/CHARACTERS.md).
 Import the engine's pure modules by subpath (`@repofloor/engine/layout`), never from
 its root: the root also exports the Pixi renderer.
 
-`pnpm --filter @repofloor/engine3d test` — 14 tests, no browser.
+`pnpm --filter @repofloor/engine3d test` — 15 tests, no browser.

@@ -352,18 +352,29 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   pure function. [`docs/CHARACTERS.md`](CHARACTERS.md) says what a model has to bring.
 - **`apps/demo3d`**: the prototype on the demo's simulator, `pnpm --filter @repofloor/demo3d dev`.
 - **Shared with the flat renderer, by moving rather than copying:** who sits where is now
-  `packages/engine/src/seating.ts`, pure and tested, and the flat renderer calls it. The engine exports
+  `packages/engine/src/seating.ts`, pure and tested, and the flat renderer calls it. **This is the one
+  change to shipped code** (it is in the Lite bundle, so `dist` was rebuilt). Checked by running the
+  three methods as they were on `main` beside the new function over 400 random offices at five clock
+  values: 41,940 seats, all identical. That comparison was a throwaway script, not a test in the repo. The engine exports
   its pure modules by subpath so the 3D bundle carries no Pixi (checked: none in `apps/demo3d/dist`).
 - Measured: the 3D demo is 694 kB, 178 kB gzipped, in one chunk; the flat demo's chunks total about
   177 kB gzipped.
 - **Found by running it:** characters were made and thrown away at once. A kit that answers
   synchronously was asked before its actor was registered, and the "did the actor leave while the model
   loaded?" check took that for a departure. The actor is registered first now.
+- **Tried in a browser:** people walking in through the door and to their desks, into a room through
+  its door, seated and typing; robots; the label pills; the tooltip (an agent's trail); dragging to turn
+  the camera; wheel zoom; reset camera; the lamp going red on a CI failure; the pill saying why a
+  `?character=` file was refused.
+- **Differs from the flat office on purpose, and undecided:** someone offline is not drawn at all (an
+  empty chair), where the flat office draws them dimmed.
 - **Not done, not verified:**
   - **No real exported character has been loaded.** `riggedKit` is tested with a two-bone skinned box
-    built in code; the `?character=` path of the demo has not been opened with a file.
+    built in code; the `?character=` path of the demo has only been opened with a file that does not
+    exist.
   - Seen in the app's browser pane only, which was hidden and so animated slowly: the poses were looked
-    at in screenshots, not watched moving. Not tried on a phone or with touch.
+    at in screenshots, not watched moving. **Not seen at all:** confetti on a merge, the lamp's flash,
+    clicking through to an actor's link, panning. Not tried on a phone or with touch.
   - The renderer class itself (camera, pointer, labels) has no test; what is tested is everything that
     runs without a browser.
   - Not offered in `apps/web` or Lite. No rooms' name plates, no emoji, no agent tool bubbles yet —

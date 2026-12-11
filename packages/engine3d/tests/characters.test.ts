@@ -102,6 +102,18 @@ test("a rigged model is stood on the floor at the promised height, whatever its 
   assert.ok(Math.abs(box.getCenter(new Vector3()).x) < 1e-6);
 });
 
+test("a model whose own root was moved, turned and scaled still ends up on the floor", async () => {
+  const source = model(["idle"]);
+  source.scene.position.set(7, -3, 2);
+  source.scene.scale.setScalar(0.01);
+  const character = await riggedKit(source).create(SPEC);
+  character.object.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(character.object);
+  const centre = box.getCenter(new Vector3());
+  assert.ok(Math.abs(box.getSize(new Vector3()).y - CHARACTER_HEIGHT) < 1e-6);
+  assert.ok(Math.abs(box.min.y) < 1e-6 && Math.abs(centre.x) < 1e-6 && Math.abs(centre.z) < 1e-6, JSON.stringify(box));
+});
+
 test("a rigged character plays the clip it has, falls back when it has none, and moves", async () => {
   const kit = riggedKit(model(["Idle", "Sit", "Walking"]), { clips: { walk: "walking" } });
   const character = (await kit.create(SPEC)) as Character & { playing: string };

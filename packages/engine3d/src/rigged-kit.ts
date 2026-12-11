@@ -79,7 +79,9 @@ class RiggedCharacter implements Character {
 
   constructor(model: Object3D, clips: Map<Pose, AnimationClip>, colors: CharacterColors, fit: { scale: number; offset: Vector3; yaw: number; fade: number }) {
     const turned = new Group();
-    model.position.copy(fit.offset);
+    // Added to where the model's root already is, not put in its place: the offset
+    // was measured with the root where its maker left it.
+    model.position.add(fit.offset);
     turned.add(model);
     turned.rotation.y = fit.yaw;
     turned.scale.setScalar(fit.scale);
