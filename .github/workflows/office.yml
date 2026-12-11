@@ -56,6 +56,12 @@ jobs:
         with:
           hours: 72
           output-dir: repofloor-site
+      # THIS REPOSITORY ONLY — leave this step out of a copy of this file. The 3D
+      # prototype (ADR 0006) is not part of the Lite action; its page is committed
+      # (apps/demo3d/dist, kept fresh by CI) so that nothing is built here. It reads
+      # ../office-state.json, so it shows the snapshot the step above just wrote.
+      - name: Add the 3D prototype at /3d/
+        run: cp -R apps/demo3d/dist repofloor-site/3d
       - uses: actions/upload-pages-artifact@v5
         with:
           path: repofloor-site

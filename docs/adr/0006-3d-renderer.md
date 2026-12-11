@@ -67,5 +67,11 @@ of Lite, of `apps/web`, or of any image.
 - **Decided the same day:** characters will be generated with an AI model generator.
   The generator is not chosen; what its output has to be checked for is in
   `docs/CHARACTERS.md`.
+- **Published the same day, on this repository's page only:** `/3d/` beside the flat
+  office on GitHub Pages. The page reads the snapshot the Lite action already writes
+  (`../office-state.json`) and shows the simulated team with `?sim`. It gets there by
+  one `cp` in this repository's own `office.yml`, from a committed `apps/demo3d/dist`
+  that CI keeps fresh, because that workflow builds nothing. The Lite action, and so
+  every other repository's page, is unchanged; offering 3D there is still open.
 - **Not verified:** a real exported character. The rigged kit has only met a model
   built in a test.

@@ -366,6 +366,14 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   its door, seated and typing; robots; the label pills; the tooltip (an agent's trail); dragging to turn
   the camera; wheel zoom; reset camera; the lamp going red on a CI failure; the pill saying why a
   `?character=` file was refused.
+- **Published (2026-12-12), this repository only:** <https://repofloor.github.io/repofloor/3d/>. The page
+  shows a published `office-state.json` when there is one beside it or one folder up, and the simulated
+  team otherwise or with `?sim`; in the published mode the simulator's panel is gone and the snapshot is
+  polled like the flat page does. `apps/demo3d/dist` is committed and checked by CI, and this repo's
+  `office.yml` copies it into the Pages artifact — that workflow has `pages: write` and builds nothing,
+  and every run replaces the whole site, so the copy has to be in every run. The flat page does not link
+  to it (that page is the Lite bundle, which every repository gets); the README does. No history player
+  in 3D.
 - **Differs from the flat office on purpose, and undecided:** someone offline is not drawn at all (an
   empty chair), where the flat office draws them dimmed.
 - **Not done, not verified:**
@@ -377,7 +385,7 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
     clicking through to an actor's link, panning. Not tried on a phone or with touch.
   - The renderer class itself (camera, pointer, labels) has no test; what is tested is everything that
     runs without a browser.
-  - Not offered in `apps/web` or Lite. No rooms' name plates, no emoji, no agent tool bubbles yet —
+  - Not offered in `apps/web` or in the Lite action. No rooms' name plates, no emoji, no agent tool bubbles yet —
     the flat renderer has those.
   - Walking avoids walls but not furniture.
 
