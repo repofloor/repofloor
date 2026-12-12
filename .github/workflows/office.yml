@@ -5,12 +5,12 @@ name: Repofloor office
 on:
   push:
     branches: [main]
-  # pull_request_target, not pull_request: a run from a PR ref cannot deploy Pages
-  # (the token is read-only on forks), so every PR used to carry a failing deploy.
-  # This runs in the base branch's context and never checks out or builds PR code —
-  # the action it runs is the committed bundle on main.
-  pull_request_target:
-    types: [opened, closed, reopened, ready_for_review, review_requested]
+  # No pull_request trigger of either kind. A run from a PR ref cannot deploy Pages
+  # (the token is read-only on forks), and pull_request_target, which this used until
+  # 2026-12, is now refused on public repositories unless an Actions policy allows it:
+  # every PR carried a "startup failure" run. A PR still reaches the office within a
+  # minute or so, through CI finishing (workflow_run below); a PR closed without
+  # merging, or a review request, waits for the next run of any other kind.
   pull_request_review:
     types: [submitted]
   issues:
@@ -61,6 +61,7 @@ jobs:
       # (apps/demo3d/dist, kept fresh by CI) so that nothing is built here. It reads
       # ../office-state.json, so it shows the snapshot the step above just wrote.
       - name: Add the 3D prototype at /3d/
+        if: github.repository == 'repofloor/repofloor'
         run: cp -R apps/demo3d/dist repofloor-site/3d
       - uses: actions/upload-pages-artifact@v5
         with:
