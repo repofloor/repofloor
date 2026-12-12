@@ -374,6 +374,12 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   and every run replaces the whole site, so the copy has to be in every run. The flat page does not link
   to it (that page is the Lite bundle, which every repository gets); the README does. No history player
   in 3D.
+- **Found through the 3D page's console (2026-12-12), and it was a bug in both offices:** `paletteFor`
+  shifted an unsigned hash with `>>`, which reads the top bit as a sign, so about half of all ids indexed
+  the colour tables below zero and got no shirt, hair or accent colour. three.js said so in a warning;
+  Pixi had drawn those parts without complaint. Now `>>>`, with a test. People whose hash has the top
+  bit clear look as before; the other half get the colours they were always meant to have. The
+  screenshots in `docs/assets/office3d*.jpg` predate this.
 - **Differs from the flat office on purpose, and undecided:** someone offline is not drawn at all (an
   empty chair), where the flat office draws them dimmed.
 - **Not done, not verified:**
