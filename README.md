@@ -54,7 +54,6 @@ Drag to pan, scroll or use the **+ / −** buttons to zoom, double-click to fit 
 name: Repofloor office
 on:
   push: { branches: [main] }
-  pull_request_target: { types: [opened, closed, reopened, review_requested] }
   schedule: [{ cron: "17 * * * *" }]
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write, actions: read, pull-requests: read, issues: read }

@@ -152,6 +152,12 @@ explains *why*; the doc explains *what*. Append, don't rewrite.
   this repository's own Pages site, showing this repository; the Lite action is unchanged, so other repositories do
   not get it yet.
 
+- **2026-12-12 · The office workflow no longer listens to `pull_request_target`.** GitHub now refuses that trigger
+  on public repositories unless an Actions policy allows it, so since 2026-12-04 every PR here carried a run that
+  failed before it started, and the README told every user to copy the same trigger. Allowing it by policy would
+  loosen a security default to save about a minute, so the trigger is gone instead: a PR reaches the office when
+  its CI finishes, a merge through the push, and everything else within the hour.
+
 ## Open questions (for the next conversation)
 
 - ~~Visual style: pixel-art (current) was chosen implicitly by the prototype; isometric/modern was offered and not decided.~~
