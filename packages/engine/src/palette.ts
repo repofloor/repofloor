@@ -81,9 +81,11 @@ export function paletteFor(id: string) {
   const h = hash(id);
   return {
     skin: SKIN[h % SKIN.length]!,
-    shirt: SHIRT[(h >> 4) % SHIRT.length]!,
-    hair: HAIR[(h >> 8) % HAIR.length]!,
-    accent: SHIRT[(h >> 12) % SHIRT.length]!,
+    // >>> and not >>: the hash is unsigned, and >> reads its top bit as a sign. Half of
+    // all ids then indexed below zero and got no shirt, hair or accent colour at all.
+    shirt: SHIRT[(h >>> 4) % SHIRT.length]!,
+    hair: HAIR[(h >>> 8) % HAIR.length]!,
+    accent: SHIRT[(h >>> 12) % SHIRT.length]!,
   };
 }
 

@@ -17,7 +17,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   OrthographicCamera,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PlaneGeometry,
   Raycaster,
   SRGBColorSpace,
@@ -124,7 +124,7 @@ export class Office3DRenderer {
     const renderer = new WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap;
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.domElement.style.display = "block";
     host.appendChild(renderer.domElement);
