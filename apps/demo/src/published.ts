@@ -8,8 +8,10 @@
 
 import { decay } from "@repofloor/reducer";
 import {
+  advance,
   eventsBetween,
   isPublishedHistory,
+  paceFor,
   presetsFor,
   spanOf,
   stamp,
@@ -188,18 +190,13 @@ export function runHistory(view: OfficeView, history: PublishedHistory, first: O
     if (atEnd()) setCursor(span.from, false);
     playing = true;
     playBtn.textContent = "⏸ pause";
-    const perTick = ((span.to - span.from) / runFor) * (TICK_MS / 1000);
+    // The speed is for what is left to watch: "today, in 30s" is thirty seconds of today.
+    const pace = paceFor(history, cursor, span.to, runFor, TICK_MS);
+    let lastEvent = -Infinity;
     timer = window.setInterval(() => {
-      let next = cursor + perTick;
-      // Skip the dead hours. A repository is idle most of the time — nights,
-      // weekends — and watching an empty office at 3am is not the point. If nothing
-      // happens between here and the next event, jump to just before it.
-      const upcoming = history.events.find((e) => Date.parse(e.at) > cursor);
-      if (upcoming) {
-        const at = Date.parse(upcoming.at);
-        if (at > next + perTick * 2) next = at - perTick;
-      }
-      setCursor(next, true);
+      const from = cursor;
+      setCursor(advance(history, cursor, span.to, pace, performance.now() - lastEvent), true);
+      if (eventsBetween(history, from, cursor).length > 0) lastEvent = performance.now();
       if (atEnd()) stop();
     }, TICK_MS);
   };
@@ -230,19 +227,29 @@ export function runHistory(view: OfficeView, history: PublishedHistory, first: O
   const speeds = document.createElement("div");
   speeds.style.cssText = "margin-top:6px;color:#9aa3b5;font-size:11px";
   speeds.textContent = "watch in ";
-  for (const seconds of [10, 30, 60, 180]) {
+  const speedButtons = new Map<number, HTMLButtonElement>();
+  const markSpeed = (): void => {
+    for (const [seconds, b] of speedButtons) {
+      b.style.borderColor = seconds === runFor ? "#8ab4ff" : "";
+      b.setAttribute("aria-pressed", String(seconds === runFor));
+    }
+  };
+  for (const seconds of [10, 30, 60, 180, 600]) {
     const b = document.createElement("button");
     b.textContent = seconds < 60 ? `${seconds}s` : `${seconds / 60}m`;
-    b.title = `play the whole span in about ${b.textContent}, skipping the quiet stretches`;
+    b.title = `play what is left in about ${b.textContent}, skipping the quiet stretches`;
     b.onclick = () => {
       runFor = seconds;
+      markSpeed();
       if (playing) {
         stop();
         start();
       }
     };
+    speedButtons.set(seconds, b);
     speeds.appendChild(b);
   }
+  markSpeed();
   els.controls.appendChild(speeds);
 
   render();

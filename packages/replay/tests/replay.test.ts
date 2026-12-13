@@ -10,8 +10,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyOfficeState, type OfficeEvent, type OfficeState } from "@repofloor/protocol";
 import {
+  MAX_DWELL_MS,
+  advance,
   eventsBetween,
   isPublishedHistory,
+  paceFor,
   presetsFor,
   spanOf,
   stamp,
@@ -159,4 +162,62 @@ test("the stamp says a moment a person can check against their own clock", () =>
   const text = stamp(Date.parse("2026-10-16T12:00:00.000Z"));
   assert.ok(text.length > 0);
   assert.ok(/\d/.test(text));
+});
+
+/** Play `history` from its start the way the page does, on a clock that is not the wall's. Returns the seconds it took. */
+function watch(history: PublishedHistory, seconds: number): { took: number; seen: number } {
+  const TICK = 50;
+  const { from, to } = spanOf(history);
+  const pace = paceFor(history, from, to, seconds, TICK);
+  let cursor = from;
+  let sinceEvent = Infinity;
+  let seen = eventsBetween(history, from - 1, from).length;
+  let ticks = 0;
+  while (cursor < to) {
+    const next = advance(history, cursor, to, pace, sinceEvent);
+    assert.ok(next >= cursor, "a replay never runs backwards");
+    const passed = eventsBetween(history, cursor, next).length;
+    seen += passed;
+    sinceEvent = passed > 0 ? 0 : sinceEvent + TICK;
+    cursor = next;
+    assert.ok(++ticks < 1_000_000, "a replay ends");
+  }
+  return { took: (ticks * TICK) / 1000, seen };
+}
+
+/** Forty events over six days, in bursts with nights between them: what a small repository's week looks like. */
+function week(): PublishedHistory {
+  const start = Date.parse("2026-12-07T09:00:00Z");
+  const events: OfficeEvent[] = [];
+  for (let day = 0; day < 6; day++) {
+    for (let n = 0; n < 7; n++) events.push(push(`e${day}-${n}`, new Date(start + day * 24 * HOUR + n * 9 * 60_000).toISOString()));
+  }
+  return { officeId: OFFICE, hours: 168, generatedAt: new Date(start + 6 * 24 * HOUR).toISOString(), events };
+}
+
+test("a replay takes about as long as the viewer asked for, not as long as its event count", () => {
+  const history = week();
+  for (const seconds of [10, 30, 60, 180]) {
+    const { took, seen } = watch(history, seconds);
+    assert.equal(seen, history.events.length, "every event goes past once");
+    assert.ok(took > seconds * 0.6 && took < seconds * 1.4, `asked for ${seconds}s, took ${took}s`);
+  }
+});
+
+test("a slower speed is slower, and a handful of events is still not a slideshow", () => {
+  const history = week();
+  assert.ok(watch(history, 180).took > watch(history, 30).took * 3);
+
+  const three: PublishedHistory = { ...history, events: history.events.filter((_, i) => i % 14 === 0) };
+  assert.equal(paceFor(three, spanOf(three).from, spanOf(three).to, 180, 50).dwellMs, MAX_DWELL_MS);
+  assert.ok(watch(three, 180).took < 40);
+});
+
+test("an empty stretch at the end of the history is crossed in one step", () => {
+  const history = week();
+  const { to } = spanOf(history);
+  const last = Date.parse(history.events[history.events.length - 1]!.at);
+  const pace = paceFor(history, spanOf(history).from, to, 30, 50);
+  assert.ok(advance(history, last, to, pace, 0) < to, "the last event is given its time first");
+  assert.equal(advance(history, last, to, pace, pace.dwellMs), to);
 });

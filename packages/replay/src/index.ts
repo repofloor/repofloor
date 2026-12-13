@@ -84,6 +84,53 @@ export function presetsFor(span: Span): Array<{ label: string; hours: number; fr
   return [...offered, { label: "everything", hours: windowHours, from: span.from }];
 }
 
+/** How a replay moves: through busy stretches by the clock, between them by the event. */
+export interface Pace {
+  /** History covered by one tick while events are close together, in ms. */
+  perTick: number;
+  /** How long an event is left on screen before the replay jumps to the next one, in ms of the viewer's time. */
+  dwellMs: number;
+}
+
+/** No event is held longer than this, however few there are: a replay of three events is not a slideshow. */
+export const MAX_DWELL_MS = 8000;
+
+/**
+ * The pace at which the history in `(from, to]` takes about `seconds` to watch.
+ *
+ * A repository is idle most of the time, so the replay jumps over the quiet stretches.
+ * If it jumped the moment nothing was happening, the length of the replay would be set
+ * by the number of events and nothing else — forty events gone in four seconds,
+ * whichever speed was chosen. So each event is given its share of the time instead:
+ * `seconds` divided by the events there are to see.
+ */
+export function paceFor(history: PublishedHistory, from: number, to: number, seconds: number, tickMs: number): Pace {
+  const events = eventsBetween(history, from - 1, to).length;
+  return {
+    perTick: ((to - from) / seconds) * (tickMs / 1000),
+    dwellMs: Math.max(tickMs, Math.min(MAX_DWELL_MS, (seconds * 1000) / Math.max(1, events))),
+  };
+}
+
+/**
+ * Where the cursor goes on the next tick. `sinceEventMs` is how long, in the viewer's
+ * time, the last event to go past has been on screen.
+ *
+ * Events are the beats. Until the last one has had its dwell the clock runs but stops
+ * short of the next event; after that it crosses the next event if it is near, and
+ * jumps to just before it if a quiet stretch lies between. Events at the same instant
+ * go past together. After the last event it waits once more and ends.
+ */
+export function advance(history: PublishedHistory, cursor: number, to: number, pace: Pace, sinceEventMs: number): number {
+  const upcoming = history.events.find((e) => Date.parse(e.at) > cursor);
+  const at = upcoming ? Math.min(to, Date.parse(upcoming.at)) : to;
+  const next = cursor + pace.perTick;
+  if (sinceEventMs < pace.dwellMs) return Math.max(cursor, Math.min(next, at - 1));
+  if (!upcoming) return to;
+  if (at <= next) return at;
+  return at > next + pace.perTick * 2 ? at - pace.perTick : next;
+}
+
 /** `2026-10-16 08:16` in the viewer's own time, which is the only one they can check. */
 export function stamp(at: number): string {
   return new Date(at).toLocaleString(undefined, {
