@@ -395,6 +395,9 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   Pixi had drawn those parts without complaint. Now `>>>`, with a test. People whose hash has the top
   bit clear look as before; the other half get the colours they were always meant to have. The
   screenshots in `docs/assets/office3d*.jpg` were retaken afterwards.
+- **Zoom buttons in 3D (2026-12-13):** the flat office's − / + / ⤢ cluster, bottom right, for anyone
+  without a wheel (`Office3DRenderer.zoomBy`, `buttons: false` to leave them out). Same 1.25 / 0.8 steps,
+  inside the wheel's limits (`packages/engine3d/src/camera.ts`).
 - **Replay speed means what it says (2026-12-13), in both pages.** The player jumped over quiet stretches
   the moment nothing was happening, so a replay lasted as long as its event count and no longer: this
   repository's 41 events were over in about four seconds at every speed. Now each event gets its share

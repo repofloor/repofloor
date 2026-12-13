@@ -47,7 +47,8 @@ Under 800 px the 3D page puts the panel below the office instead of hiding it.
 - The event log is now written with text nodes in both pages, not `innerHTML`: PR titles and chat
   come from a public repository. In the player the newest event is on top, as it is in the
   simulator's log; before, the player listed oldest first.
-- Still different in 3D: there are no + / − zoom buttons (wheel and "reset camera" instead). Someone
+- Still different in 3D when this was written: no + / − zoom buttons (added on 2026-12-13, the same
+  three buttons as the flat office). Someone
   offline was not drawn at all when this was written; since later the same day they are drawn dimmed,
   as in the flat office, because a replay of a quiet repository was an empty floor.
 - The three.js page is this repository's first impression now, while its characters are still the
