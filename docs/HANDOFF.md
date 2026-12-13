@@ -401,7 +401,12 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   of the chosen time before the cursor moves on (`paceFor` and `advance` in `packages/replay`, tested on
   a virtual clock), capped at 8 s an event. Measured in a browser on the site's real files: "10s" took
   9.2 s and "30s" 26.6 s in 3D, "10s" 9.4 s in the flat page. A "10m" speed was added and the chosen
-  speed is outlined. `apps/web` has its own player (`apps/web/src/replay.ts`) and was not changed.
+  speed is outlined. `apps/web`'s own player (`apps/web/src/replay.ts`) followed the same day: it calls
+  the same two functions, has the 10m speed and marks the chosen one. A history too long to give every
+  event a tick (a repository's whole life in Full mode) is paced by the clock alone, or it would last as
+  long as its event count from the other side. Measured against the fake services, which now answer
+  `/office/:owner/:repo/events` with a week of bursts: "10s" took 8.9 s, "30s" 22.5 s (events at the
+  same instant go past together). Not seen against the real api.
 - **Offline people are drawn dimmed (2026-12-13), as in the flat office.** They used to be hidden, which
   left the floor empty for most of a replay of this repository's history. `Character.setFaded` is part of
   the contract: a character fades the materials it owns (35% opacity, the flat office's figure; the name

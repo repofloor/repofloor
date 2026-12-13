@@ -732,6 +732,7 @@ main:focus {
   display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
 }
 .replay__speeds { font-size: 11px; color: var(--dim, #9aa3b5); }
+.replay__speeds button[aria-pressed="true"] { border-color: var(--accent); }
 .replay__note { margin: 2px 0 0; font-size: 11px; color: var(--dim, #9aa3b5); }
 @media (max-width: 640px) { .replay__panel { min-width: 0; } }
 
