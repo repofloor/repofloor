@@ -41,10 +41,9 @@ It ships in two flavours that share the **same engine**:
 
 This repository dogfoods itself: **[visit our office →](https://repofloor.github.io/repofloor/)**
 
-There is also a **3D prototype** of the same office: [this repository in 3D](https://repofloor.github.io/repofloor/3d/), or [with a simulated team](https://repofloor.github.io/repofloor/3d/?sim) if nobody is in. It is a prototype and not part of Lite yet ([ADR 0006](docs/adr/0006-3d-renderer.md)).
+Our own office is the **3D** one ([ADR 0007](docs/adr/0007-3d-front-page.md)): drag to turn, right-drag to pan, wheel to zoom, and replay the last days from the panel on the right. The flat office that Lite publishes for every repository is [one click away](https://repofloor.github.io/repofloor/2d/) (drag to pan, scroll or the **+ / −** buttons to zoom, double-click to fit the whole floor), and there is [a simulated team](https://repofloor.github.io/repofloor/?sim) if nobody is in. 3D is not part of Lite yet ([ADR 0006](docs/adr/0006-3d-renderer.md)).
 
-![The 3D prototype](docs/assets/office3d-closeup.jpg)
-Drag to pan, scroll or use the **+ / −** buttons to zoom, double-click to fit the whole floor.
+![The 3D office](docs/assets/office3d-closeup.jpg)
 
 ## Add the Lite office to your repo (2 minutes)
 
@@ -102,7 +101,7 @@ packages/collect     GitHub REST → events → snapshot. One implementation, us
 packages/engine      Pixi.js renderer: a floor plan with walls, doorways, rooms and the people in them
 packages/engine3d    PROTOTYPE: the same office in 3D (three.js), characters behind a contract → docs/CHARACTERS.md
 apps/demo            The engine running on a simulated event stream; also the static page Lite publishes
-apps/demo3d          The 3D prototype's page; published at /3d/ on this repository's office
+apps/demo3d          The 3D office's page; the front page of this repository's office, not part of Lite
 apps/lite-action     GitHub Action: REST snapshot → office-state.json + static page
 apps/api             GitHub App webhooks, snapshots, sign-in                     → docs/ARCHITECTURE.md
 apps/realtime        WebSocket fan-out per office, presence                      → docs/adr/0002-realtime-transport.md

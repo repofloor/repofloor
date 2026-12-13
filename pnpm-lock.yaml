@@ -76,6 +76,9 @@ importers:
       '@repofloor/reducer':
         specifier: workspace:*
         version: link:../../packages/reducer
+      '@repofloor/replay':
+        specifier: workspace:*
+        version: link:../../packages/replay
       three:
         specifier: ^0.187.0
         version: 0.187.0

@@ -152,6 +152,12 @@ explains *why*; the doc explains *what*. Append, don't rewrite.
   this repository's own Pages site, showing this repository; the Lite action is unchanged, so other repositories do
   not get it yet.
 
+- **2026-12-13 · 3D is this repository's front page** (`docs/adr/0007-3d-front-page.md`). Asked for by the
+  maintainer: 3D as the page people land on, the right-hand panel visible, the flat page's features kept. Done on
+  this repository's site only, in `office.yml`: 3D at the root, the flat office at `/2d/`. The history player and
+  event log moved into one module both pages import, so 3D has them too. The Lite action still ships the flat page;
+  whether 3D goes into it is still open.
+
 - **2026-12-12 · The office workflow no longer listens to `pull_request_target`.** GitHub now refuses that trigger
   on public repositories unless an Actions policy allows it, so since 2026-12-04 every PR here carried a run that
   failed before it started, and the README told every user to copy the same trigger. Allowing it by policy would

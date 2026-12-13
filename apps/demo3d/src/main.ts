@@ -1,6 +1,7 @@
 /**
  * The 3D office. Beside a published snapshot (`office-state.json`, here or one folder
- * up) it shows that repository; otherwise, or with `?sim`, the demo's simulated team.
+ * up) it shows that repository, with the same replay panel as the flat page; otherwise,
+ * or with `?sim`, the demo's simulated team.
  *
  * `?character=<url of a .glb>` dresses the humans in a rigged model instead of the
  * procedural one (`&yaw=` turns a model that does not face +Z). Robots stay
@@ -10,7 +11,8 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Office3DRenderer, proceduralKit, riggedKit, type CharacterKit } from "@repofloor/engine3d";
 import { decay, reduce } from "@repofloor/reducer";
-import { assertOfficeState, type ActivityStatus, type OfficeEvent, type OfficeState } from "@repofloor/protocol";
+import type { ActivityStatus, OfficeEvent, OfficeState } from "@repofloor/protocol";
+import { fetchHistory, findPublished, logEvent, runHistory, runLive } from "../../demo/src/published.js";
 import { initialState, nextEvent, seedEvents } from "../../demo/src/simulator.js";
 
 const host = document.getElementById("office")!;
@@ -19,9 +21,9 @@ const controls = document.getElementById("controls")!;
 const charactersEl = document.getElementById("characters")!;
 const modeEl = document.getElementById("mode")!;
 const switchEl = document.getElementById("switch") as HTMLAnchorElement;
+const flatEl = document.getElementById("flat") as HTMLAnchorElement;
 const titleEl = document.querySelector("header h1")!;
 
-const POLL_MS = 15_000;
 const DECAY_MS = 15_000;
 
 async function characters(): Promise<CharacterKit> {
@@ -52,67 +54,6 @@ const renderer = new Office3DRenderer({
 });
 document.getElementById("reset")!.addEventListener("click", () => renderer.resetCamera());
 
-/**
- * The snapshot the Lite action publishes: beside this page, or one folder up — on a
- * published site this page sits in a folder under the flat office and reads the same
- * file. Anything that is not an office (a dev server's fallback page, a 404) is null.
- */
-let publishedAt: string | undefined;
-async function fetchPublished(): Promise<OfficeState | null> {
-  // Once it is found, only that place is asked again: a poll should not 404 every time.
-  for (const url of publishedAt ? [publishedAt] : ["./office-state.json", "../office-state.json"]) {
-    try {
-      // no-cache: revalidate every time, but let an unchanged poll answer 304.
-      const r = await fetch(url, { cache: "no-cache" });
-      if (!r.ok) continue;
-      const json: unknown = await r.json();
-      assertOfficeState(json);
-      publishedAt = url;
-      return json;
-    } catch {
-      // not there, or not an office: try the next place
-    }
-  }
-  return null;
-}
-
-/** A published office has no event stream: poll the snapshot, and decay between polls. */
-function runPublished(first: OfficeState): void {
-  let snapshot = first;
-  const label = (): void => {
-    modeEl.textContent = `live · generated ${new Date(snapshot.generatedAt).toLocaleString()}`;
-  };
-  const show = (): void => renderer.setState(decay(snapshot, new Date().toISOString()));
-  label();
-  show();
-  setInterval(show, DECAY_MS);
-
-  let inFlight = false;
-  const poll = async (): Promise<void> => {
-    if (document.hidden || inFlight) return;
-    inFlight = true;
-    try {
-      const next = await fetchPublished();
-      if (!next || next.generatedAt === snapshot.generatedAt) return;
-      // The snapshot carries no events, but "celebrating" appearing on someone is a merge.
-      const before = new Map(snapshot.actors.map((a) => [a.actor.id, a.status]));
-      for (const a of next.actors) {
-        if (a.status !== "celebrating" || before.get(a.actor.id) === "celebrating") continue;
-        renderer.applyEffect({ id: `merge:${a.actor.id}:${next.generatedAt}`, at: next.generatedAt, officeId: next.office.id, type: "pr.merged", number: 0, actorId: a.actor.id });
-      }
-      snapshot = next;
-      label();
-      show();
-    } finally {
-      inFlight = false;
-    }
-  };
-  setInterval(() => void poll(), POLL_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) void poll();
-  });
-}
-
 function runSimulator(): void {
   let state: OfficeState = initialState();
 
@@ -120,13 +61,7 @@ function runSimulator(): void {
     state = reduce(state, ev);
     renderer.applyEffect(ev);
     renderer.setState(state);
-    const line = document.createElement("div");
-    const who = "actorId" in ev ? ev.actorId.replace(/^agent:[^:]+:/, "🤖") : "";
-    const bold = document.createElement("b");
-    bold.textContent = ev.type;
-    line.append(bold, ` ${who}`);
-    logEl.prepend(line);
-    while (logEl.childElementCount > 40) logEl.lastElementChild?.remove();
+    logEvent(logEl, ev);
   };
 
   for (const ev of seedEvents()) apply(ev);
@@ -173,23 +108,46 @@ function runSimulator(): void {
   button("pause", () => (paused = !paused));
 }
 
-const published = await fetchPublished();
-const simulate = !published || new URLSearchParams(location.search).has("sim");
-if (published) {
+/** The flat office, where a site keeps one in a folder beside the snapshot. */
+async function offerFlat(base: string): Promise<void> {
+  try {
+    const r = await fetch(`${base}2d/`, { method: "HEAD" });
+    if (!r.ok) return;
+    flatEl.href = `${base}2d/`;
+    flatEl.hidden = false;
+  } catch {
+    // no flat office here
+  }
+}
+
+const found = await findPublished();
+const simulate = !found || new URLSearchParams(location.search).has("sim");
+if (found) {
   // A page that can show either says which one it is showing, and offers the other.
   switchEl.hidden = false;
-  switchEl.textContent = simulate ? `← ${published.office.id}` : "see a simulated team →";
+  switchEl.textContent = simulate ? `← ${found.state.office.id}` : "simulated team →";
   switchEl.href = simulate ? "./" : "?sim";
+  void offerFlat(found.base);
 }
-if (!simulate) {
+if (simulate) {
+  await renderer.mount(host);
+  runSimulator();
+} else {
   // Shape the page before mounting, so the canvas is sized for the final layout. The
-  // panel goes with the simulator: its buttons drive one, and its log is the simulator's.
-  document.querySelector("aside")?.remove();
-  (document.querySelector("main") as HTMLElement).style.gridTemplateColumns = "1fr";
+  // simulator's buttons always go; the panel stays when there is history to play in it.
+  const history = await fetchHistory(found.base);
+  if (!history) {
+    document.querySelector("aside")?.remove();
+    document.querySelector("main")!.classList.add("alone");
+  }
   charactersEl.hidden = !new URLSearchParams(location.search).has("character");
-  titleEl.textContent = `🏢 ${published.office.id}`;
-  document.title = `${published.office.id} · Repofloor office in 3D`;
+  titleEl.textContent = `🏢 ${found.state.office.id}`;
+  document.title = `${found.state.office.id} · Repofloor office in 3D`;
+  const liveLabel = (generatedAt: string): string => `live · generated ${new Date(generatedAt).toLocaleString()}`;
+
+  await renderer.mount(host);
+  const isLive = history
+    ? runHistory(renderer, history, found.state, { controls, log: logEl, mode: modeEl, heading: document.querySelector("aside h2"), liveLabel })
+    : undefined;
+  runLive(renderer, found, modeEl, liveLabel, isLive);
 }
-await renderer.mount(host);
-if (simulate) runSimulator();
-else runPublished(published);
