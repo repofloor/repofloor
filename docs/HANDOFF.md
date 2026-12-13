@@ -395,6 +395,13 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   Pixi had drawn those parts without complaint. Now `>>>`, with a test. People whose hash has the top
   bit clear look as before; the other half get the colours they were always meant to have. The
   screenshots in `docs/assets/office3d*.jpg` were retaken afterwards.
+- **Replay speed means what it says (2026-12-13), in both pages.** The player jumped over quiet stretches
+  the moment nothing was happening, so a replay lasted as long as its event count and no longer: this
+  repository's 41 events were over in about four seconds at every speed. Now each event gets its share
+  of the chosen time before the cursor moves on (`paceFor` and `advance` in `packages/replay`, tested on
+  a virtual clock), capped at 8 s an event. Measured in a browser on the site's real files: "10s" took
+  9.2 s and "30s" 26.6 s in 3D, "10s" 9.4 s in the flat page. A "10m" speed was added and the chosen
+  speed is outlined. `apps/web` has its own player (`apps/web/src/replay.ts`) and was not changed.
 - **Offline people are drawn dimmed (2026-12-13), as in the flat office.** They used to be hidden, which
   left the floor empty for most of a replay of this repository's history. `Character.setFaded` is part of
   the contract: a character fades the materials it owns (35% opacity, the flat office's figure; the name
