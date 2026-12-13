@@ -59,9 +59,11 @@ function seed() {
     ev({ type: "actor.move", actorId: "deniz", roomId: `${OFFICE_ID}#focus` }),
   ];
   for (const event of events) state = reduce(state, event);
+  seeded = events;
   return state;
 }
 
+let seeded = [];
 let state = seed();
 
 /** Something plausible every couple of seconds, so the page is visibly alive. */
@@ -83,6 +85,25 @@ function nextEvent() {
     default:
       return ev({ type: "pr.merged", number: 25, actorId: "aliosmanmho" });
   }
+}
+
+/**
+ * A week for the replay control to play: the seed six days ago, then a burst of work
+ * each day with a night between, which is the shape that shows whether a replay is
+ * paced by its events or over in a blink.
+ */
+function history() {
+  const DAY = 864e5;
+  const start = Date.now() - 6 * DAY;
+  const stamped = (event, when) => {
+    const moment = new Date(when).toISOString();
+    return { ...event, at: moment, ...(event.call ? { call: { ...event.call, at: moment } } : {}) };
+  };
+  const events = seeded.map((event) => stamped(event, start));
+  for (let day = 0; day < 6; day++) {
+    for (let n = 0; n < 6; n++) events.push(stamped(nextEvent(), start + day * DAY + (n + 1) * 11 * 60_000));
+  }
+  return events;
 }
 
 // ── the api ───────────────────────────────────────────────────────────────────
@@ -120,6 +141,7 @@ const api = createServer((req, res) => {
   }
   if (path.startsWith("/agent/")) return agentRoutes(req, res, path);
   if (path === `/office/${OFFICE_ID}`) return json(res, 200, state);
+  if (path === `/office/${OFFICE_ID}/events`) return json(res, 200, { officeId: OFFICE_ID, events: history(), truncated: false });
   if (path.startsWith("/office/")) return json(res, 404, { error: "unknown_office" });
   return json(res, 404, { error: "not_found" });
 });

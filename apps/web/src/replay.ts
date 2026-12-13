@@ -14,7 +14,7 @@
  */
 
 import type { OfficeEvent, OfficeState } from "@repofloor/protocol";
-import { eventsBetween, presetsFor, spanOf, stamp, stateAt, type PublishedHistory } from "@repofloor/replay";
+import { advance, eventsBetween, paceFor, presetsFor, spanOf, stamp, stateAt, type PublishedHistory } from "@repofloor/replay";
 import type { ApiClient } from "./api.js";
 import { el } from "./dom.js";
 
@@ -145,17 +145,17 @@ export function createReplay(opts: ReplayOptions): ReplayControl {
       // Span-relative, not a multiplier: "a minute of history per second" reads
       // sensibly and means a year never finishes. What someone means by play is
       // "show me this, in about a minute".
-      const perTick = ((span.to - span.from) / runFor) * (TICK_MS / 1000);
+      //
+      // And it is the events that are paced, not only the clock: each one gets its
+      // share of that time before the cursor moves on (`paceFor`), or a quiet
+      // repository's replay is over in the time it takes to count its events. The
+      // speed is for what is left to watch.
+      const pace = paceFor(history!, cursor, span.to, runFor, TICK_MS);
+      let lastEvent = -Infinity;
       timer = window.setInterval(() => {
-        let next = cursor + perTick;
-        // Skip the quiet stretches. A repository is idle most of the time, and
-        // watching an empty office at 3am is not what anyone pressed play for.
-        const upcoming = history!.events.find((e) => Date.parse(e.at) > cursor);
-        if (upcoming) {
-          const at = Date.parse(upcoming.at);
-          if (at > next + perTick * 2) next = at - perTick;
-        }
-        setCursor(next, true);
+        const from = cursor;
+        setCursor(advance(history!, cursor, span.to, pace, performance.now() - lastEvent), true);
+        if (eventsBetween(history!, from, cursor).length > 0) lastEvent = performance.now();
         if (atEnd()) stop();
       }, TICK_MS);
     };
@@ -179,17 +179,25 @@ export function createReplay(opts: ReplayOptions): ReplayControl {
     }
 
     const speeds = el("div", { class: "replay__speeds" }, "watch in ");
-    for (const seconds of [10, 30, 60, 180]) {
-      const b = el("button", { type: "button" }, seconds < 60 ? `${seconds}s` : `${seconds / 60}m`);
+    const speedButtons = new Map<number, HTMLElement>();
+    const markSpeed = (): void => {
+      for (const [seconds, b] of speedButtons) b.setAttribute("aria-pressed", String(seconds === runFor));
+    };
+    for (const seconds of [10, 30, 60, 180, 600]) {
+      const label = seconds < 60 ? `${seconds}s` : `${seconds / 60}m`;
+      const b = el("button", { type: "button", title: `play what is left in about ${label}, skipping the quiet stretches` }, label);
       b.onclick = () => {
         runFor = seconds;
+        markSpeed();
         if (playing) {
           stop();
           start();
         }
       };
+      speedButtons.set(seconds, b);
       speeds.append(b);
     }
+    markSpeed();
 
     panel.replaceChildren(
       el("div", { class: "replay__head" }, readout, exitBtn),

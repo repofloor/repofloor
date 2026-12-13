@@ -221,3 +221,14 @@ test("an empty stretch at the end of the history is crossed in one step", () => 
   assert.ok(advance(history, last, to, pace, 0) < to, "the last event is given its time first");
   assert.equal(advance(history, last, to, pace, pace.dwellMs), to);
 });
+
+test("a history too long to give every event a tick still ends about when it was asked to", () => {
+  const start = Date.parse("2026-01-01T00:00:00Z");
+  const events: OfficeEvent[] = [];
+  for (let n = 0; n < 6000; n++) events.push(push(`y${n}`, new Date(start + n * HOUR).toISOString()));
+  const year: PublishedHistory = { officeId: OFFICE, hours: 0, generatedAt: new Date(start + 6000 * HOUR).toISOString(), events };
+  assert.equal(paceFor(year, spanOf(year).from, spanOf(year).to, 30, 50).dwellMs, 0);
+  const { took, seen } = watch(year, 30);
+  assert.equal(seen, events.length);
+  assert.ok(took > 20 && took < 40, `asked for 30s, took ${took}s`);
+});

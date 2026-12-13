@@ -88,7 +88,11 @@ export function presetsFor(span: Span): Array<{ label: string; hours: number; fr
 export interface Pace {
   /** History covered by one tick while events are close together, in ms. */
   perTick: number;
-  /** How long an event is left on screen before the replay jumps to the next one, in ms of the viewer's time. */
+  /**
+   * How long an event is left on screen before the replay moves on, in ms of the
+   * viewer's time. 0 when there are too many events to give each one a tick: then the
+   * clock alone sets the pace.
+   */
   dwellMs: number;
 }
 
@@ -103,12 +107,17 @@ export const MAX_DWELL_MS = 8000;
  * by the number of events and nothing else — forty events gone in four seconds,
  * whichever speed was chosen. So each event is given its share of the time instead:
  * `seconds` divided by the events there are to see.
+ *
+ * A long history turns that around: a repository's whole life can be thousands of
+ * events, and a share shorter than a tick would make the replay last as long as its
+ * event count again, from the other side. Then no event is held and the clock runs.
  */
 export function paceFor(history: PublishedHistory, from: number, to: number, seconds: number, tickMs: number): Pace {
   const events = eventsBetween(history, from - 1, to).length;
+  const share = (seconds * 1000) / Math.max(1, events);
   return {
     perTick: ((to - from) / seconds) * (tickMs / 1000),
-    dwellMs: Math.max(tickMs, Math.min(MAX_DWELL_MS, (seconds * 1000) / Math.max(1, events))),
+    dwellMs: share < tickMs ? 0 : Math.min(MAX_DWELL_MS, share),
   };
 }
 
@@ -125,10 +134,13 @@ export function advance(history: PublishedHistory, cursor: number, to: number, p
   const upcoming = history.events.find((e) => Date.parse(e.at) > cursor);
   const at = upcoming ? Math.min(to, Date.parse(upcoming.at)) : to;
   const next = cursor + pace.perTick;
+  const quiet = at > next + pace.perTick * 2;
+  // Nothing is held: the clock runs, and only the quiet stretches are jumped.
+  if (pace.dwellMs === 0) return Math.min(to, quiet && upcoming ? at - pace.perTick : next);
   if (sinceEventMs < pace.dwellMs) return Math.max(cursor, Math.min(next, at - 1));
   if (!upcoming) return to;
   if (at <= next) return at;
-  return at > next + pace.perTick * 2 ? at - pace.perTick : next;
+  return quiet ? at - pace.perTick : next;
 }
 
 /** `2026-10-16 08:16` in the viewer's own time, which is the only one they can check. */
