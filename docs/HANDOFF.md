@@ -379,7 +379,8 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   the colour tables below zero and got no shirt, hair or accent colour. three.js said so in a warning;
   Pixi had drawn those parts without complaint. Now `>>>`, with a test. People whose hash has the top
   bit clear look as before; the other half get the colours they were always meant to have. The
-  screenshots in `docs/assets/office3d*.jpg` predate this.
+  screenshots in `docs/assets/office3d*.jpg` were retaken afterwards (the simulator at 800x600, where
+  the page hides its side panel).
 - **Differs from the flat office on purpose, and undecided:** someone offline is not drawn at all (an
   empty chair), where the flat office draws them dimmed.
 - **Not done, not verified:**
