@@ -55,6 +55,8 @@ const WALK_SPEED = 3.2;
 const TURN_SPEED = 10;
 /** Pointer travel (px) before a press counts as a drag instead of a click. */
 const DRAG_SLOP = 4;
+/** A label is small and has to stay readable, so it fades less than the body. */
+const LABEL_FADED_OPACITY = 0.55;
 const CONFETTI = [0xf87171, 0xfbbf24, 0x4ade80, 0x60a5fa, 0xc084fc, 0xf472b6];
 
 const STATUS_COLOR: Record<ActorState["status"], string> = {
@@ -238,7 +240,9 @@ export class Office3DRenderer {
         e = this.#spawn(a, { tx: layout.entrance.tx, ty: layout.entrance.ty - 1 });
       }
       e.state = a;
-      e.holder.visible = a.status !== "offline";
+      // Someone offline stays where they were, dimmed, as in the flat office.
+      e.character?.setFaded(a.status === "offline");
+      e.label.material.opacity = a.status === "offline" ? LABEL_FADED_OPACITY : 1;
       this.#head(e, target, layout);
       this.#label(e);
       const working = a.status !== "offline" && a.status !== "idle" && !a.roomId;
@@ -287,6 +291,7 @@ export class Office3DRenderer {
       // The actor may have left while its model was still loading.
       if (this.#entities.get(a.actor.id) !== entity) return character.dispose();
       entity.character = character;
+      character.setFaded(entity.state.status === "offline");
       holder.add(character.object);
     };
     if (made instanceof Promise) void made.then(adopt, (err: unknown) => console.error("repofloor: a character could not be made", err));

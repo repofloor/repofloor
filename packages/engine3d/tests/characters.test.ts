@@ -19,9 +19,10 @@ import {
   SkinnedMesh,
   Uint16BufferAttribute,
   Vector3,
+  type Material,
   type Mesh,
 } from "three";
-import { CHARACTER_HEIGHT, type Character, type CharacterSpec } from "../src/character.ts";
+import { CHARACTER_HEIGHT, FADED_OPACITY, type Character, type CharacterSpec } from "../src/character.ts";
 import { POSES } from "../src/pose.ts";
 import { jointsFor, proceduralKit } from "../src/procedural-kit.ts";
 import { riggedKit, type RiggedSource } from "../src/rigged-kit.ts";
@@ -163,4 +164,41 @@ test("a kit can dress only some actors and hand the rest on", async () => {
   assert.equal(human.playing, "idle");
   assert.equal(robot.playing, undefined, "the procedural one has no clips");
   assert.throws(() => riggedKit(model(["idle"]), { accepts: () => false }).create(SPEC), /no `fallback`/);
+});
+
+function materialsOf(character: Character): Material[] {
+  const found = new Set<Material>();
+  character.object.traverse((node) => {
+    const mesh = node as Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) found.add(m);
+  });
+  return [...found];
+}
+
+test("someone offline is drawn see-through, and solid again when they are back", async () => {
+  for (const kit of [proceduralKit(), riggedKit(model(["idle"]))]) {
+    const character = await kit.create(SPEC);
+    const materials = materialsOf(character);
+    assert.ok(materials.length > 0);
+    character.setFaded(true);
+    for (const m of materials) assert.deepEqual([m.transparent, m.opacity], [true, FADED_OPACITY]);
+    character.setFaded(true);
+    for (const m of materials) assert.equal(m.opacity, FADED_OPACITY, "asked twice, faded once");
+    character.setFaded(false);
+    for (const m of materials) assert.deepEqual([m.transparent, m.opacity], [false, 1]);
+  }
+});
+
+test("fading one character leaves the others made from the same model solid", async () => {
+  const source = model(["idle"]);
+  const kit = riggedKit(source);
+  const a = await kit.create(SPEC);
+  const b = await kit.create({ ...SPEC, id: "can" });
+  a.setFaded(true);
+  for (const m of materialsOf(b)) assert.equal(m.opacity, 1);
+  source.scene.traverse((node) => {
+    const mesh = node as Mesh;
+    if (mesh.isMesh) for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) assert.equal(m.opacity, 1, "the model itself is untouched");
+  });
 });

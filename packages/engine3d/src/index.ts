@@ -1,6 +1,6 @@
 export { Office3DRenderer } from "./renderer.js";
 export type { Office3DRendererOptions } from "./renderer.js";
-export { CHARACTER_HEIGHT, SEAT_HEIGHT } from "./character.js";
+export { CHARACTER_HEIGHT, FADED_OPACITY, SEAT_HEIGHT } from "./character.js";
 export type { Character, CharacterColors, CharacterKit, CharacterSpec } from "./character.js";
 export { POSES, availablePose, isSeatedPose, poseFor } from "./pose.js";
 export type { Pose } from "./pose.js";

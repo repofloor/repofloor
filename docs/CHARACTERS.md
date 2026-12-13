@@ -22,6 +22,7 @@ A third kit is one object with one method, `create(spec)`; see
 | **Size and origin** | Anything. The kit measures the model, scales it to 1.5 tiles tall and stands it on the floor, centred. |
 | **Clips** | One named `idle` is required. The rest are optional. Names are matched without regard to case, and a file that names them differently is mapped with the `clips` option. |
 | **Colours** | A material named `skin`, `shirt`, `hair` or `accent` is recoloured per actor, from the same palette the flat office uses. Any other material is left as it was made. |
+| **Fading** | Nothing to bring. Someone offline is drawn at 35% opacity; the kit copies the model's materials per character and fades the copies, so a material that is already see-through keeps its own share. |
 | **Chairs** | In the seated clips the hips rest **0.46 tiles above the floor at the model's origin** (about 31% of its height), facing +Z. The office puts the origin on the chair. |
 
 ### The poses
