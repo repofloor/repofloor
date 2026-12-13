@@ -37,6 +37,7 @@ import { CHARACTER_HEIGHT, type Character, type CharacterKit } from "./character
 import { actorOf, buildOffice, seatAt, tileCentre, WALL_HEIGHT, type Office3D, type Seat } from "./office.js";
 import { findPath } from "./path.js";
 import { CONFETTI_COLORS, CONFETTI_PIECES, confettiSize, fall, launch, opacityOf, type Piece } from "./fx.js";
+import { MAX_ZOOM, MIN_ZOOM, ZOOM_IN, ZOOM_OUT, steppedZoom } from "./camera.js";
 import { poseFor } from "./pose.js";
 import { proceduralKit } from "./procedural-kit.js";
 
@@ -49,6 +50,8 @@ export interface Office3DRendererOptions {
   background?: number;
   /** Where characters come from. Default: the procedural, file-free ones. */
   characters?: CharacterKit;
+  /** The − / + / fit buttons in the corner, so zoom works without a wheel. Default true. */
+  buttons?: boolean;
 }
 
 /** Tiles per second. */
@@ -147,8 +150,8 @@ export class Office3DRenderer {
     controls.minPolarAngle = 0.25;
     // Never below the floor, and never so flat that the back row hides the front.
     controls.maxPolarAngle = 1.25;
-    controls.minZoom = 0.35;
-    controls.maxZoom = 6;
+    controls.minZoom = MIN_ZOOM;
+    controls.maxZoom = MAX_ZOOM;
     controls.zoomToCursor = true;
     controls.addEventListener("start", () => (this.#cameraTouched = true));
     this.#controls = controls;
@@ -171,6 +174,7 @@ export class Office3DRenderer {
     host.appendChild(tip);
     this.#tooltip = tip;
 
+    if (this.#opts.buttons !== false) this.#buttons(host);
     this.#listen(renderer.domElement);
     const resize = new ResizeObserver(() => this.#resize());
     resize.observe(host);
@@ -204,6 +208,46 @@ export class Office3DRenderer {
     this.#renderer?.dispose();
     this.#renderer = null;
     this.#host = null;
+  }
+
+  /** Zoom about the middle of the view; above 1 is closer. Stays inside the wheel's limits. */
+  zoomBy(factor: number): void {
+    this.#cameraTouched = true;
+    this.#camera.zoom = steppedZoom(this.#camera.zoom, factor);
+    this.#camera.updateProjectionMatrix();
+    this.#controls?.update();
+  }
+
+  /** The same small cluster the flat office has, so zoom is discoverable without a wheel. */
+  #buttons(host: HTMLElement): void {
+    const bar = document.createElement("div");
+    Object.assign(bar.style, { position: "absolute", right: "8px", bottom: "8px", display: "flex", gap: "4px", zIndex: "10" });
+    const make = (label: string, title: string, run: () => void): void => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.title = title;
+      b.setAttribute("aria-label", title);
+      Object.assign(b.style, {
+        width: "26px",
+        height: "26px",
+        margin: "0",
+        padding: "0",
+        background: "rgba(20,22,28,0.9)",
+        color: "#e8ebf2",
+        border: "1px solid #4a5265",
+        borderRadius: "4px",
+        font: "14px/1 ui-monospace, monospace",
+        cursor: "pointer",
+      });
+      b.addEventListener("click", run);
+      bar.appendChild(b);
+    };
+    make("−", "Zoom out", () => this.zoomBy(ZOOM_OUT));
+    make("+", "Zoom in", () => this.zoomBy(ZOOM_IN));
+    make("⤢", "Fit the whole office", () => this.resetCamera());
+    host.appendChild(bar);
+    this.#cleanup.push(() => bar.remove());
   }
 
   /** Back to the whole office, from the front. */
