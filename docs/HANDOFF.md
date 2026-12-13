@@ -374,6 +374,15 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   and every run replaces the whole site, so the copy has to be in every run. The flat page does not link
   to it (that page is the Lite bundle, which every repository gets); the README does. No history player
   in 3D.
+- **The front page since 2026-12-13, this repository only** ([ADR 0007](adr/0007-3d-front-page.md)): the
+  site's root is the 3D office, the flat one is at `/2d/`, and `/3d/` is kept for old links. `office.yml`
+  moves the action's `index.html` and `assets/` into `2d/` and copies `apps/demo3d/dist` over the root;
+  the two JSON files stay at the root and both pages look one folder up for them. The 3D page now has
+  the flat page's panel: history player and event log, from `apps/demo/src/published.ts`, which both
+  pages import. Under 800 px the panel goes below the office. Checked on a locally assembled copy of the
+  site with a generated history (root, `/2d/`, `/3d/`, `?sim`, a 375 px viewport, a full replay): not
+  checked on Pages before the merge, because Pages only deploys from `main`. The README images still
+  show the simulator without the panel.
 - **Found through the 3D page's console (2026-12-12), and it was a bug in both offices:** `paletteFor`
   shifted an unsigned hash with `>>`, which reads the top bit as a sign, so about half of all ids indexed
   the colour tables below zero and got no shirt, hair or accent colour. three.js said so in a warning;

@@ -15,7 +15,7 @@ Decisions that need their reasoning kept get an ADR in `docs/adr/NNNN-slug.md` (
 pnpm install                 # Node >= 20, pnpm >= 9
 pnpm build                   # packages → demo → lite-action bundle (order matters)
 pnpm dev                     # demo with simulated team, http://localhost:5173
-pnpm --filter @repofloor/demo3d dev   # the 3D prototype, http://localhost:5183
+pnpm --filter @repofloor/demo3d dev   # the 3D office, http://localhost:5183
 pnpm test                    # node --test via tsx (protocol, reducer, lite-action, api)
 pnpm typecheck
 pnpm smoke                   # 18 checks against a RUNNING compose stack (docker compose up first)
@@ -45,9 +45,11 @@ packages/engine3d   PROTOTYPE (ADR 0006). Three.js renderer with the same shape 
                     the package root, which would pull Pixi in. Characters come from a CharacterKit: proceduralKit
                     (boxes, default) or riggedKit (a glTF's { scene, animations }). docs/CHARACTERS.md is the contract.
 apps/demo           Vite app; simulator.ts fakes a team + 2 agents. Also the static page Lite publishes.
-apps/demo3d         The 3D prototype (port 5183). Shows a published office-state.json (beside it or one folder up),
+                    published.ts is the published page's behaviour (find/poll the snapshot, history player, event
+                    log) and is imported by demo3d too: it must stay renderer-agnostic (setState/applyEffect only).
+apps/demo3d         The 3D office's page (port 5183). Shows a published office-state.json (beside it or one folder up),
                     else the demo's simulator (`?sim` forces it). Not part of Lite. dist/ IS COMMITTED: this repo's
-                    office.yml copies it to /3d/ on Pages and builds nothing.
+                    office.yml puts it at the ROOT of Pages (ADR 0007), the flat page at /2d/, and builds nothing.
                     `?character=/x.glb` tries a rigged model.
 apps/lite-action    GitHub Action. main.ts over @repofloor/collect. dist/index.js IS COMMITTED (esbuild inlines the
                     workspace packages, so nothing resolves @repofloor/* on the runner).
@@ -67,7 +69,7 @@ docs/               ARCHITECTURE, PROTOCOL, LITE, ROADMAP, CONTRIBUTING-adjacent
 1. **Engine never knows the data source.** It consumes `OfficeState`/`OfficeEvent` only. Lite and Full must not fork.
 2. **Reducer is pure.** No I/O, no `Date.now()`; time comes from `event.at`. Every reducer change ships with a test in `packages/reducer/tests/`.
 3. **Protocol changes**: additive → bump minor; breaking → bump major in `PROTOCOL_VERSION` and update `docs/PROTOCOL.md`.
-4. **`apps/lite-action/dist/index.js` must be rebuilt and committed** whenever `packages/*`, `apps/demo` or `apps/lite-action/src` change (CI checks it: `git diff --exit-code apps/lite-action/dist`). `dist/site/` (the demo build) is committed too; `*.map`, `*.d.ts`, `collect.js`, `main.js` are ignored. **`apps/demo3d/dist` is committed the same way** (CI checks it too) and changes with `packages/engine`, `packages/engine3d`, `packages/reducer`, `packages/protocol`, `apps/demo/src/simulator.ts` or `apps/demo3d`.
+4. **`apps/lite-action/dist/index.js` must be rebuilt and committed** whenever `packages/*`, `apps/demo` or `apps/lite-action/src` change (CI checks it: `git diff --exit-code apps/lite-action/dist`). `dist/site/` (the demo build) is committed too; `*.map`, `*.d.ts`, `collect.js`, `main.js` are ignored. **`apps/demo3d/dist` is committed the same way** (CI checks it too) and changes with `packages/engine`, `packages/engine3d`, `packages/reducer`, `packages/protocol`, `apps/demo/src/simulator.ts`, `apps/demo/src/published.ts` or `apps/demo3d`.
 5. **Procedural first.** Default visuals need no asset files. Skins/sprite sheets are optional layers later.
 6. **Mirror GitHub permissions** in Full mode; never invent a second ACL. Not a surveillance tool: show *what*, not *how long*.
 7. ESM only, TypeScript strict (`exactOptionalPropertyTypes` is on except in `packages/engine`, where Pixi types conflict).

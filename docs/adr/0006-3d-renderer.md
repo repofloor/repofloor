@@ -1,6 +1,6 @@
 # ADR 0006 — A second renderer in 3D, with characters behind a contract
 
-- **Status:** proposed (prototype)
+- **Status:** proposed (prototype); on this repository's own site it became the front page, see [ADR 0007](0007-3d-front-page.md)
 - **Date:** 2026-12-12
 - **Deciders:** @aliosmanmho (sole maintainer)
 - **Touches:** the visual-style decision of 2026-10-15 ("top-down pixel art",
