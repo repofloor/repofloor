@@ -380,16 +380,19 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   the two JSON files stay at the root and both pages look one folder up for them. The 3D page now has
   the flat page's panel: history player and event log, from `apps/demo/src/published.ts`, which both
   pages import. Under 800 px the panel goes below the office. Checked on a locally assembled copy of the
-  site with a generated history (root, `/2d/`, `/3d/`, `?sim`, a 375 px viewport, a full replay): not
-  checked on Pages before the merge, because Pages only deploys from `main`. The README images still
-  show the simulator without the panel.
+  site, with a generated history and with the site's real files (root, `/2d/`, `/3d/`, `?sim`, a 375 px
+  viewport, a full replay, scrubbing back, the lamp on a CI failure), and the flat page alone as the
+  Lite action ships it: not checked on Pages before the merge, because Pages only deploys from `main`.
+  Confetti on a merge was not seen in 3D (it is small at whole-floor zoom, and nobody is drawn for it to
+  burst over when the author is offline). With this repository's real history the 3D floor is empty for
+  most of a replay, because 3D does not draw offline people. `docs/assets/office3d.jpg` is this
+  repository's front page, `office3d-closeup.jpg` the simulated team; both 1100x640 scaled to 800x465.
 - **Found through the 3D page's console (2026-12-12), and it was a bug in both offices:** `paletteFor`
   shifted an unsigned hash with `>>`, which reads the top bit as a sign, so about half of all ids indexed
   the colour tables below zero and got no shirt, hair or accent colour. three.js said so in a warning;
   Pixi had drawn those parts without complaint. Now `>>>`, with a test. People whose hash has the top
   bit clear look as before; the other half get the colours they were always meant to have. The
-  screenshots in `docs/assets/office3d*.jpg` were retaken afterwards (the simulator at 800x600, where
-  the page hides its side panel).
+  screenshots in `docs/assets/office3d*.jpg` were retaken afterwards.
 - **Differs from the flat office on purpose, and undecided:** someone offline is not drawn at all (an
   empty chair), where the flat office draws them dimmed.
 - **Not done, not verified:**
