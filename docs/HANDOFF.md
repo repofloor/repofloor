@@ -383,8 +383,11 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   site, with a generated history and with the site's real files (root, `/2d/`, `/3d/`, `?sim`, a 375 px
   viewport, a full replay, scrubbing back, the lamp on a CI failure), and the flat page alone as the
   Lite action ships it: not checked on Pages before the merge, because Pages only deploys from `main`.
-  Confetti on a merge was not seen in 3D (it is small at whole-floor zoom, and nobody is drawn for it to
-  burst over when the author is offline). `docs/assets/office3d.jpg` is this
+  Confetti on a merge was not seen in 3D then: a piece was 0.09 tiles, a pixel at whole-floor zoom, and
+  gone in a second. Since 2026-12-13 a piece keeps its size on screen as a name label does
+  (`confettiSize`), there are 90 of them, they flutter down and lie on the floor for about three seconds
+  before fading (`packages/engine3d/src/fx.ts`, tested); seen at whole-floor zoom in the simulator
+  (`docs/assets/office3d-confetti.jpg`), not in a replay. `docs/assets/office3d.jpg` is this
   repository's front page, `office3d-closeup.jpg` the simulated team; both 1100x640 scaled to 800x465.
 - **Found through the 3D page's console (2026-12-12), and it was a bug in both offices:** `paletteFor`
   shifted an unsigned hash with `>>`, which reads the top bit as a sign, so about half of all ids indexed

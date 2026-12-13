@@ -36,6 +36,7 @@ import { resolveTargets, type Tile } from "@repofloor/engine/seating";
 import { CHARACTER_HEIGHT, type Character, type CharacterKit } from "./character.js";
 import { actorOf, buildOffice, seatAt, tileCentre, WALL_HEIGHT, type Office3D, type Seat } from "./office.js";
 import { findPath } from "./path.js";
+import { CONFETTI_COLORS, CONFETTI_PIECES, confettiSize, fall, launch, opacityOf, type Piece } from "./fx.js";
 import { poseFor } from "./pose.js";
 import { proceduralKit } from "./procedural-kit.js";
 
@@ -57,7 +58,6 @@ const TURN_SPEED = 10;
 const DRAG_SLOP = 4;
 /** A label is small and has to stay readable, so it fades less than the body. */
 const LABEL_FADED_OPACITY = 0.55;
-const CONFETTI = [0xf87171, 0xfbbf24, 0x4ade80, 0x60a5fa, 0xc084fc, 0xf472b6];
 
 const STATUS_COLOR: Record<ActorState["status"], string> = {
   offline: "#6b7280",
@@ -97,8 +97,9 @@ export class Office3DRenderer {
   readonly #entities = new Map<string, Entity>();
   readonly #actors = new Group();
   readonly #fx = new Group();
-  readonly #confettiGeometry = new BoxGeometry(0.09, 0.09, 0.02);
-  readonly #confetti: Array<{ mesh: Mesh; v: Vector3; spin: Vector3; life: number }> = [];
+  /** A unit square of paper; each piece is scaled to `confettiSize` every frame. */
+  readonly #confettiGeometry = new BoxGeometry(1, 0.6, 0.08);
+  readonly #confetti: Array<{ mesh: Mesh; piece: Piece; spin: Vector3 }> = [];
   readonly #cleanup: Array<() => void> = [];
   #renderer: WebGLRenderer | null = null;
   #controls: OrbitControls | null = null;
@@ -432,17 +433,13 @@ export class Office3DRenderer {
   }
 
   #burst(x: number, y: number, z: number): void {
-    for (let i = 0; i < 36; i++) {
-      const material = new MeshBasicMaterial({ color: CONFETTI[i % CONFETTI.length]!, transparent: true });
+    for (let i = 0; i < CONFETTI_PIECES; i++) {
+      const material = new MeshBasicMaterial({ color: CONFETTI_COLORS[i % CONFETTI_COLORS.length]!, transparent: true });
       const mesh = new Mesh(this.#confettiGeometry, material);
       mesh.position.set(x, y, z);
+      mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       this.#fx.add(mesh);
-      this.#confetti.push({
-        mesh,
-        v: new Vector3((Math.random() - 0.5) * 3, 2.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3),
-        spin: new Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8),
-        life: 1.6,
-      });
+      this.#confetti.push({ mesh, piece: launch(Math.random), spin: new Vector3(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4) });
     }
   }
 
@@ -500,15 +497,21 @@ export class Office3DRenderer {
       }
     }
 
+    const pieceSize = confettiSize((this.#camera.top - this.#camera.bottom) / this.#camera.zoom);
     for (let i = this.#confetti.length - 1; i >= 0; i--) {
       const c = this.#confetti[i]!;
-      c.life -= dt;
-      c.v.y -= 7 * dt;
-      c.mesh.position.addScaledVector(c.v, dt);
-      c.mesh.rotation.x += c.spin.x * dt;
-      c.mesh.rotation.y += c.spin.y * dt;
-      (c.mesh.material as MeshBasicMaterial).opacity = Math.max(0, Math.min(1, c.life));
-      if (c.life <= 0 || c.mesh.position.y < 0) {
+      const p = c.mesh.position;
+      p.y = fall(c.piece, p.y, dt);
+      p.x += c.piece.vx * dt;
+      p.z += c.piece.vz * dt;
+      if (p.y > 0) {
+        c.mesh.rotation.x += c.spin.x * dt;
+        c.mesh.rotation.y += c.spin.y * dt;
+        c.mesh.rotation.z += c.spin.z * dt;
+      }
+      c.mesh.scale.setScalar(pieceSize);
+      (c.mesh.material as MeshBasicMaterial).opacity = opacityOf(c.piece);
+      if (c.piece.life <= 0) {
         (c.mesh.material as MeshBasicMaterial).dispose();
         c.mesh.removeFromParent();
         this.#confetti.splice(i, 1);
