@@ -7,7 +7,7 @@
  */
 
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material } from "three";
-import { CHARACTER_HEIGHT, SEAT_HEIGHT, type Character, type CharacterKit, type CharacterSpec } from "./character.js";
+import { CHARACTER_HEIGHT, SEAT_HEIGHT, type Character, type CharacterKit, type CharacterSpec, FADED_OPACITY } from "./character.js";
 import type { Pose } from "./pose.js";
 
 const THIGH = 0.32;
@@ -73,6 +73,7 @@ class ProceduralCharacter implements Character {
   #pose: Pose = "idle";
   #t: number;
   #now: Joints = { ...REST };
+  #faded = false;
   readonly #materials: Material[] = [];
   readonly #body = new Group();
   readonly #head = new Group();
@@ -177,6 +178,16 @@ class ProceduralCharacter implements Character {
     this.#elbows[0].rotation.x = j.elbowL;
     this.#elbows[1].rotation.x = j.elbowR;
     this.#head.rotation.set(j.nod, j.turn, 0);
+  }
+
+  setFaded(faded: boolean): void {
+    if (faded === this.#faded) return;
+    this.#faded = faded;
+    for (const m of this.#materials) {
+      m.transparent = faded;
+      m.opacity = faded ? FADED_OPACITY : 1;
+      m.needsUpdate = true;
+    }
   }
 
   dispose(): void {

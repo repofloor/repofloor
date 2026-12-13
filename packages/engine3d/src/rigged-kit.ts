@@ -12,7 +12,7 @@
 
 import { AnimationMixer, Box3, Group, LoopRepeat, Vector3, type AnimationAction, type AnimationClip, type Material, type Mesh, type Object3D } from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { CHARACTER_HEIGHT, type Character, type CharacterColors, type CharacterKit, type CharacterSpec } from "./character.js";
+import { CHARACTER_HEIGHT, type Character, type CharacterColors, type CharacterKit, type CharacterSpec, FADED_OPACITY } from "./character.js";
 import { POSES, availablePose, type Pose } from "./pose.js";
 
 export interface RiggedSource {
@@ -73,7 +73,9 @@ class RiggedCharacter implements Character {
   readonly object = new Group();
   readonly #mixer: AnimationMixer;
   readonly #actions = new Map<Pose, AnimationAction>();
-  readonly #owned: Material[] = [];
+  /** Every material is this character's own copy, kept with how its maker set it. */
+  readonly #owned: Array<{ material: Material; transparent: boolean; opacity: number }> = [];
+  #faded = false;
   readonly #fade: number;
   #playing: Pose | null = null;
 
@@ -95,12 +97,13 @@ class RiggedCharacter implements Character {
       // A skinned mesh is culled by its rest pose, and a seated character is far
       // from where it stood when it was bound.
       mesh.frustumCulled = false;
+      // Copied whether it is tinted or not: fading one character must not fade the
+      // others made from the same model.
       const tint = (material: Material): Material => {
         const slot = TINTED.find((name) => material.name.toLowerCase() === name);
-        if (!slot) return material;
         const own = material.clone() as Material & { color?: { setHex(hex: number): void } };
-        own.color?.setHex(colors[slot]);
-        this.#owned.push(own);
+        if (slot) own.color?.setHex(colors[slot]);
+        this.#owned.push({ material: own, transparent: own.transparent, opacity: own.opacity });
         return own;
       };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tint) : tint(mesh.material);
@@ -130,6 +133,16 @@ class RiggedCharacter implements Character {
     this.#playing = next;
   }
 
+  setFaded(faded: boolean): void {
+    if (faded === this.#faded) return;
+    this.#faded = faded;
+    for (const { material, transparent, opacity } of this.#owned) {
+      material.transparent = faded || transparent;
+      material.opacity = faded ? opacity * FADED_OPACITY : opacity;
+      material.needsUpdate = true;
+    }
+  }
+
   update(dt: number): void {
     this.#mixer.update(dt);
   }
@@ -137,7 +150,7 @@ class RiggedCharacter implements Character {
   dispose(): void {
     this.#mixer.stopAllAction();
     this.#mixer.uncacheRoot(this.#mixer.getRoot());
-    for (const m of this.#owned) m.dispose();
+    for (const { material } of this.#owned) material.dispose();
     this.object.removeFromParent();
   }
 }

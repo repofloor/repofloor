@@ -13,6 +13,8 @@ import type { Pose } from "./pose.js";
 /** How tall a character stands, in tiles. Chairs and desks are built to this. */
 export const CHARACTER_HEIGHT = 1.5;
 /** How high the hips of a seated character are: the top of a chair's seat. */
+/** How much of someone offline is left to see. The flat office dims to the same. */
+export const FADED_OPACITY = 0.35;
 export const SEAT_HEIGHT = 0.46;
 
 export interface CharacterColors {
@@ -38,6 +40,12 @@ export interface Character {
   readonly object: Object3D;
   /** Idempotent: called every time the state changes, usually with the same pose. */
   setPose(pose: Pose): void;
+  /**
+   * Draw the character see-through (`FADED_OPACITY`) or solid again: someone offline
+   * is still in the office, dimmed. Idempotent. A character fades only materials it
+   * owns, so that its neighbours stay solid.
+   */
+  setFaded(faded: boolean): void;
   /** Advance animations by `dt` seconds. */
   update(dt: number): void;
   /** Release whatever this one character owns. Shared resources belong to the kit. */
