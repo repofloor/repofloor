@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "@repofloor/protocol": "workspace:*",
-    "pixi.js": "^8.23.0"
+    "pixi.js": "^8.24.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
