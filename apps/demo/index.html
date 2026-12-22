@@ -3,13 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Repofloor Demo</title>
+    <title>Repofloor office</title>
+    <meta name="description" content="A living pixel office for a GitHub repository: contributors at desks, coding agents as robots, pushes, reviews, CI and merges as they happen. Made with Repofloor, free and open source." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Repofloor" />
+    <meta property="og:title" content="Repofloor office" />
+    <meta property="og:description" content="A living pixel office for a GitHub repository: contributors at desks, coding agents as robots, pushes, reviews, CI and merges as they happen. Made with Repofloor, free and open source." />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%A2%3C/text%3E%3C/svg%3E" />
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
       body { margin: 0; background: #0f1116; color: #e8ebf2; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
       header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #262a35; }
       header h1 { font-size: 14px; margin: 0; }
+      header a { margin-left: auto; color: #8ab4ff; font-size: 11px; text-decoration: none; white-space: nowrap; }
+      header a:hover { text-decoration: underline; }
       header .pill { padding: 2px 8px; border-radius: 999px; background: #1c2029; color: #9aa3b5; font-size: 11px; }
       main { display: grid; grid-template-columns: 1fr 300px; height: calc(100vh - 45px); }
       #office { position: relative; overflow: hidden; }
@@ -28,7 +37,14 @@
       <h1>🏢 repofloor</h1>
       <span class="pill" id="mode">simulated</span>
       <span class="pill" id="clock"></span>
+      <a id="made" href="https://github.com/repofloor/repofloor" rel="noopener">made with Repofloor</a>
     </header>
+    <noscript>
+      <p style="padding: 16px">
+        This page draws a GitHub repository as a living office and needs JavaScript.
+        <a href="https://github.com/repofloor/repofloor">Repofloor</a> is free and open source.
+      </p>
+    </noscript>
     <main>
       <div id="office"></div>
       <aside>

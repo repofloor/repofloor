@@ -395,6 +395,10 @@ Not a phase of the roadmap: asked for directly, and built beside what is shipped
   Pixi had drawn those parts without complaint. Now `>>>`, with a test. People whose hash has the top
   bit clear look as before; the other half get the colours they were always meant to have. The
   screenshots in `docs/assets/office3d*.jpg` were retaken afterwards.
+- **Findable pages (2026-12-22):** both pages now carry a description, Open Graph tags, an icon, a
+  `<noscript>` sentence and a "made with Repofloor" link in the header. The flat page is what Lite puts on
+  other people's Pages, so it names no site of ours (no canonical, no image); the 3D page carries the
+  share image. A `robots.txt` under `/repofloor/` would do nothing: crawlers read it at the host root only.
 - **Zoom buttons in 3D (2026-12-13):** the flat office's − / + / ⤢ cluster, bottom right, for anyone
   without a wheel (`Office3DRenderer.zoomBy`, `buttons: false` to leave them out). Same 1.25 / 0.8 steps,
   inside the wheel's limits (`packages/engine3d/src/camera.ts`).
