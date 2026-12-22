@@ -20,7 +20,7 @@ Your org is the building, each repo is an office, every contributor has a desk â
 
 ## What is this?
 
-Repofloor turns GitHub activity into an animated 2D office:
+Repofloor turns GitHub activity into an animated office, flat pixel art or 3D:
 
 | GitHub | Office |
 |---|---|
