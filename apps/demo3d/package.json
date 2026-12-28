@@ -15,10 +15,10 @@
     "@repofloor/protocol": "workspace:*",
     "@repofloor/reducer": "workspace:*",
     "@repofloor/replay": "workspace:*",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }
